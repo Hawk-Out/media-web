@@ -1,0 +1,296 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-inter), var(--font-hind), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-grotesk), var(--font-inter), var(--font-hind), ui-sans-serif, system-ui, sans-serif;
+  --font-bangla: var(--font-hind), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  /* UIU Mars Rover Team brand: Mars orange, charcoal and white, from the #UMRT badge. */
+  --color-ink: #0b0b0d;
+  --color-mars-50: #fff7ed;
+  --color-mars-100: #ffecd6;
+  --color-mars-200: #ffd3a3;
+  --color-mars-300: #ffb766;
+  --color-mars-400: #fba23c;
+  --color-mars-500: #f7941d;
+  --color-mars-600: #e2711f;
+  --color-mars-700: #b9521a;
+  --color-mars-800: #8a3c16;
+  --color-dusk: #c2417f; /* sunset magenta from the Aurion photo, used sparingly */
+  --color-accent: var(--color-mars-500);
+}
+
+:root { color-scheme: dark; }
+
+body {
+  background:
+    radial-gradient(60rem 40rem at 85% -10%, rgb(226 113 31 / 0.18), transparent 60%),
+    radial-gradient(50rem 35rem at -10% 10%, rgb(194 65 127 / 0.08), transparent 60%),
+    var(--color-ink);
+  /* No background-attachment: fixed here: it makes Chrome repaint the whole page on every scroll. */
+  overflow-x: clip;
+}
+
+/* In-page links (like "Watch our work") glide instead of jumping. */
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+::selection { background: rgb(247 148 29 / 0.4); color: #fff; }
+
+@layer components {
+  /* No backdrop blur on cards: blurring what is behind every card on every frame made scrolling and page changes stutter. */
+  .card { @apply rounded-2xl border border-white/10 bg-[#141115]/80 p-5 shadow-[0_8px_30px_-14px_rgb(0_0_0/0.7)]; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-mars-400 to-mars-600 px-4 py-2 text-sm font-semibold text-slate-950 shadow-[0_0_24px_-6px_rgb(247_148_29/0.7)] transition hover:brightness-110 hover:shadow-[0_0_32px_-4px_rgb(217_98_30/0.8)] active:scale-[0.98] disabled:opacity-50; }
+  .btn-secondary { @apply inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm font-medium text-slate-200 transition hover:border-white/30 hover:bg-white/10; }
+  .btn-danger { @apply inline-flex items-center justify-center rounded-xl bg-rose-500/90 px-3 py-2 text-sm font-medium text-white transition hover:bg-rose-500; }
+  .input { @apply w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 transition focus:border-mars-400/60 focus:bg-white/[0.07] focus:outline-none focus:ring-2 focus:ring-mars-400/20; }
+  .input option, .input optgroup { @apply bg-slate-900 text-slate-100; }
+  .label { @apply mb-1.5 block text-sm font-medium text-slate-300; }
+  .h1 { @apply font-display text-3xl font-semibold tracking-tight text-white; }
+  .h2 { @apply font-display text-lg font-semibold text-white; }
+  .muted { @apply text-sm text-slate-400; }
+  .table { @apply w-full text-left text-sm; }
+  .table th { @apply border-b border-white/10 px-2 py-2 text-xs font-medium tracking-wide text-slate-400 uppercase; }
+  .table td { @apply border-b border-white/5 px-2 py-2 align-top text-slate-200; }
+  .table tbody tr { @apply transition-colors hover:bg-white/[0.03]; }
+  .badge { @apply inline-block rounded-full border border-white/10 bg-white/10 px-2 py-0.5 text-xs font-medium text-slate-200; }
+  .gradient-text { @apply bg-gradient-to-r from-mars-300 via-mars-200 to-mars-100 bg-clip-text text-transparent; }
+  a.underline { @apply decoration-mars-400/50 underline-offset-4 hover:decoration-mars-300; }
+}
+
+input[type="checkbox"] { accent-color: var(--color-accent); }
+
+@keyframes float-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+.animate-float-in { animation: float-in 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+@keyframes shimmer { to { background-position: 200% center; } }
+.animate-shimmer { background-size: 200% auto; animation: shimmer 6s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-in, .animate-shimmer { animation: none; }
+}
+
+/* ---------- Logo intro (components/intro/IntroReveal.tsx) ---------- */
+/* While the intro plays, the hero's entrance waits on its first frame and starts as the intro fades. */
+html.intro-playing .animate-float-in { animation-play-state: paused; }
+/* The page stays put under the intro; the gutter keeps the scrollbar's space so nothing shifts. */
+html.intro-playing { overflow: hidden; scrollbar-gutter: stable; }
+html.intro-skip #umrt-intro { display: none; }
+@media (prefers-reduced-motion: reduce) { #umrt-intro { display: none; } }
+/* Fail-safe: even if JavaScript never runs, the intro gets out of the way. */
+@keyframes intro-failsafe { to { opacity: 0; visibility: hidden; pointer-events: none; } }
+#umrt-intro { animation: intro-failsafe 0.6s ease 9s forwards; }
+@keyframes intro-caption {
+  from { opacity: 0; transform: translateY(10px); letter-spacing: 0.7em; }
+  to { opacity: 1; transform: none; }
+}
+.intro-caption-in { animation: intro-caption 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+/* ---------- Page changes inside the app (app/template.tsx) ---------- */
+/* Opacity only: a transform here would make position:fixed children (the 3D scene) jump. */
+/* ---------- Signed-in frame, after the LEAF dashboard (components/Nav.tsx, Dock.tsx) ---------- */
+/* A page arrives: it rises a little and fades in; its title slides up out of a mask. */
+@keyframes page-in { from { opacity: 0; translate: 0 6px; } }
+.animate-page-in { animation: page-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+@keyframes title-rise { from { clip-path: inset(0 0 100% 0); translate: 0 0.45em; } to { clip-path: inset(0 0 -10% 0); } }
+.animate-page-in .h1 { animation: title-rise 0.55s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+
+/* Slow drifting colour behind everything (Mars orange and dusk magenta). */
+/* Soft radial gradients need no blur filter; moving them is cheap (transform only, on its own layer). */
+.umrt-mesh i { position: absolute; border-radius: 50%; opacity: 0.9; will-change: transform; contain: strict; }
+.umrt-mesh i:nth-child(1) { width: 60vmax; height: 60vmax; left: -20vmax; top: -26vmax; background: radial-gradient(closest-side, rgb(226 113 31 / 0.22), transparent); animation: umrt-drift-a 26s ease-in-out infinite alternate; }
+.umrt-mesh i:nth-child(2) { width: 68vmax; height: 68vmax; right: -26vmax; bottom: -32vmax; background: radial-gradient(closest-side, rgb(194 65 127 / 0.12), transparent); animation: umrt-drift-b 32s ease-in-out infinite alternate; }
+.umrt-mesh i:nth-child(3) { width: 44vmax; height: 44vmax; right: 6vmax; top: -18vmax; background: radial-gradient(closest-side, rgb(247 148 29 / 0.12), transparent); animation: umrt-drift-c 22s ease-in-out infinite alternate; }
+@keyframes umrt-drift-a { to { transform: translate3d(8vmax, 6vmax, 0) scale(1.08); } }
+@keyframes umrt-drift-b { to { transform: translate3d(-7vmax, -5vmax, 0) scale(1.1); } }
+@keyframes umrt-drift-c { to { transform: translate3d(-6vmax, 7vmax, 0) scale(0.92); } }
+
+/* The dock: a dark pill of icons. */
+.umrt-dock { background: rgb(20 16 18 / 0.78); color: #f6efe7; box-shadow: 0 20px 40px -18px rgb(0 0 0 / 0.8), inset 0 0 0 1px rgb(255 255 255 / 0.08); backdrop-filter: blur(18px); }
+.umrt-dock-btn { position: relative; display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 9999px; opacity: 0.7; transition: opacity 0.2s, background-color 0.2s, scale 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+.umrt-dock-btn:hover, .umrt-dock-btn:focus-visible, .umrt-dock-btn[aria-current="page"] { opacity: 1; background: rgb(255 255 255 / 0.12); }
+.umrt-dock-btn:active, .umrt-dock-btn.is-pressed { scale: 0.9; }
+.umrt-dock-btn[aria-current="page"]::after { content: ""; position: absolute; right: 3px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: var(--color-mars-400); box-shadow: 0 0 8px var(--color-mars-500); }
+.umrt-tip { pointer-events: none; position: absolute; left: calc(100% + 12px); top: 50%; translate: -4px -50%; white-space: nowrap; border-radius: 10px; background: #1d1719; padding: 4px 10px; font-size: 12px; font-weight: 600; color: #fff; opacity: 0; box-shadow: 0 10px 24px -10px rgb(0 0 0 / 0.8), inset 0 0 0 1px rgb(255 255 255 / 0.1); transition: opacity 0.15s, translate 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+.umrt-dock-btn:hover .umrt-tip, .umrt-dock-btn:focus-visible .umrt-tip { opacity: 1; translate: 0 -50%; }
+@media (max-width: 1023.98px) {
+  .umrt-dock-btn[aria-current="page"]::after { right: auto; left: 50%; top: auto; bottom: 3px; margin: 0 0 0 -2.5px; }
+  .umrt-tip { display: none; }
+}
+@keyframes dock-in { from { opacity: 0; scale: 0.9; } }
+.animate-dock-in { animation: dock-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.1s backwards; }
+@keyframes header-in { from { opacity: 0; translate: 0 -10px; } }
+.animate-header-in { animation: header-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+
+/* Thin bar across the top while the next page loads. */
+.umrt-progress { position: fixed; inset: 0 0 auto 0; z-index: 60; height: 2px; transform-origin: left; background: linear-gradient(90deg, var(--color-mars-300), var(--color-mars-500), var(--color-dusk)); box-shadow: 0 0 10px var(--color-mars-500); pointer-events: none; }
+.umrt-progress.is-done { scale: 1 1; opacity: 0; transition: opacity 0.4s 0.15s, scale 0.2s; }
+.umrt-progress.is-loading { opacity: 1; animation: umrt-load 6s cubic-bezier(0.1, 0.7, 0.2, 1) both; }
+@keyframes umrt-load { from { scale: 0 1; } 10% { scale: 0.4 1; } to { scale: 0.92 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-page-in, .animate-page-in .h1, .animate-dock-in, .animate-header-in, .umrt-mesh i, .umrt-progress.is-loading { animation: none; }
+}
+
+/* Smooth wheel scrolling on the landing page (components/SmoothScroll.tsx) handles easing itself. */
+html.smooth-scroll { scroll-behavior: auto !important; }
+
+/* Endless topic strip on the landing page. The content is doubled so the loop is seamless. */
+@keyframes marquee { to { transform: translateX(-50%); } }
+.animate-marquee { animation: marquee 40s linear infinite; }
+.animate-marquee:hover { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .animate-marquee { animation: none; } }
+
+/* Rolling label for the header "Sign in" link (components/FancyLink.tsx). */
+.roll-stack { display: grid; height: 1.25rem; overflow: hidden; line-height: 1.25rem; }
+.roll-chars { grid-area: 1 / 1; display: flex; justify-content: center; }
+.roll-chars > span { display: inline-block; transition: transform 0.45s cubic-bezier(0.65, 0, 0.25, 1), opacity 0.45s; transition-delay: calc(var(--i) * 25ms); }
+.roll-2 > span { transform: translateY(110%); opacity: 0; }
+.roll:hover .roll-1 > span, .roll:focus-visible .roll-1 > span { transform: translateY(-110%); opacity: 0; }
+.roll:hover .roll-2 > span, .roll:focus-visible .roll-2 > span { transform: translateY(0); opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .roll-chars > span { transition-duration: 0.01s; transition-delay: 0s; } }
+
+/* ---------- Sign-in pages, after the LEAF sign-in (components/AuthShell.tsx) ---------- */
+@keyframes umrt-fall { 0% { transform: translate3d(0, -12vh, 0) rotate(0); } 50% { transform: translate3d(30px, 50vh, 0) rotate(160deg); } 100% { transform: translate3d(-20px, 112vh, 0) rotate(320deg); } }
+@keyframes umrt-flip { 0% { transform: scaleY(1); } 50% { transform: scaleY(0.1); } 100% { transform: scaleY(1); } }
+@keyframes auth-rise { from { opacity: 0; translate: 0 20px; } }
+@keyframes auth-fade { from { opacity: 0; } }
+@keyframes auth-pop { from { opacity: 0; scale: 0.8; } }
+@keyframes auth-pane { from { opacity: 0; translate: 0 30px; scale: 0.97; } }
+.auth-rise { animation: auth-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.auth-fade { animation: auth-fade 0.8s ease backwards; }
+.auth-pop { animation: auth-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.auth-pane { position: relative; min-width: 0; border-radius: 22px; background: rgb(20 16 18 / 0.62); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 30px 60px -30px rgb(0 0 0 / 0.9); backdrop-filter: blur(14px); animation: auth-pane 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.15s backwards; }
+/* Auth text boxes live in the components layer so utilities (pl-10, pr-11) can make room for the icons. */
+@layer components {
+  .auth-input { width: 100%; min-height: 42px; padding: 9px 14px; border: 0; border-radius: 14px; background: rgb(255 255 255 / 0.06); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12); color: #f1f5f9; font: inherit; font-size: 14px; transition: box-shadow 0.2s, background-color 0.2s; }
+  .auth-input::placeholder { color: rgb(148 163 184 / 0.7); }
+  .auth-input:focus { outline: none; background: rgb(255 255 255 / 0.08); box-shadow: inset 0 0 0 1.5px var(--color-mars-400); }
+}
+/* Forms inside the panel sit flat on it (no card inside a card). */
+.auth-body .card:not(.demo-card) { border: 0; background: transparent; padding: 0; box-shadow: none; backdrop-filter: none; }
+/* The gooey pill button: Mars-orange drops rise and merge on hover. */
+.gooey-btn { position: relative; isolation: isolate; display: inline-flex; height: 44px; align-items: center; justify-content: center; gap: 8px; overflow: hidden; border-radius: 9999px; border: 2px solid var(--color-mars-500); padding: 0 28px; font-size: 14px; font-weight: 700; color: var(--color-mars-300); outline: none; transition: color 0.3s 0.1s; }
+.gooey-btn:hover, .gooey-btn:focus-visible { color: #1a0f08; }
+.gooey-btn:focus-visible { box-shadow: 0 0 0 2px #0b0b0d, 0 0 0 4px var(--color-mars-400); }
+.gooey-btn:disabled { pointer-events: none; opacity: 0.5; }
+.gooey-drop { position: absolute; top: 50%; aspect-ratio: 1; width: 24%; translate: -50% 130%; border-radius: 9999px; background: var(--color-mars-500); transition: translate 0.5s ease-out, scale 0.5s ease-out; }
+.gooey-btn:hover .gooey-drop, .gooey-btn:focus-visible .gooey-drop { translate: -50% -50%; scale: 2; }
+@media (prefers-reduced-motion: reduce) {
+  .auth-rise, .auth-fade, .auth-pop, .auth-pane { animation: none; }
+  .gooey-drop { transition: none; }
+}
+
+/* ---------- Loading skeleton while the next page arrives (app/loading.tsx) ---------- */
+@keyframes skel { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.skel { border-radius: 14px; background: linear-gradient(90deg, rgb(255 255 255 / 0.04) 0%, rgb(255 255 255 / 0.09) 50%, rgb(255 255 255 / 0.04) 100%); background-size: 200% 100%; animation: skel 1.2s linear infinite; }
+@keyframes skel-in { from { opacity: 0; } }
+.skel-wrap { animation: skel-in 0.2s ease 0.08s backwards; }
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
+
+/* Sign-in polish (v6): glowing animated edge on the panel, orbit ring round the badge, feature tiles. */
+@property --auth-a { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+@keyframes auth-spin { to { --auth-a: 360deg; } }
+.auth-pane::before { content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; padding: 1px; background: conic-gradient(from var(--auth-a), transparent 0deg, rgb(247 148 29 / 0.85) 60deg, rgb(194 65 127 / 0.6) 120deg, transparent 180deg, transparent 360deg); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: auth-spin 6s linear infinite; }
+.auth-pane::after { content: ""; position: absolute; inset: 12% 8% auto; z-index: -2; height: 50%; border-radius: 50%; background: radial-gradient(closest-side, rgb(226 113 31 / 0.25), transparent); filter: blur(30px); }
+.auth-pane { isolation: isolate; }
+.auth-orbit::before { content: ""; position: absolute; inset: -4px; border-radius: 9999px; border: 1.5px dashed rgb(247 148 29 / 0.55); animation: orbit 14s linear infinite; }
+.auth-orbit::after { content: ""; position: absolute; top: -6px; left: 50%; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 9999px; background: var(--color-mars-400); box-shadow: 0 0 10px var(--color-mars-500); transform-origin: 3.5px 34px; animation: orbit 5s linear infinite; }
+@keyframes orbit { to { rotate: 360deg; } }
+.auth-feature { border-radius: 18px; background: rgb(20 16 18 / 0.55); padding: 14px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08); transition: translate 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s; }
+.auth-feature:hover { translate: 0 -3px; box-shadow: inset 0 0 0 1px rgb(247 148 29 / 0.35), 0 14px 30px -18px rgb(226 113 31 / 0.7); }
+@media (prefers-reduced-motion: reduce) { .auth-pane::before, .auth-orbit::before, .auth-orbit::after { animation: none; } }
+
+/* ---------- Smoothness everywhere (v6) ---------- */
+/* Keep room for the scrollbar on every page, so moving between a short and a long page never shifts the layout sideways. */
+html { scrollbar-gutter: stable; }
+/* Messages and items that appear (a saved note, a new task, a new request) fade in instead of popping. */
+@keyframes flash-in { from { opacity: 0; translate: 0 -4px; } }
+.flash-in { animation: flash-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+main li, main .card, main tbody tr { transition: opacity 0.25s ease, translate 0.25s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s; }
+@starting-style { main li, main tbody tr { opacity: 0; translate: 0 4px; } }
+/* Buttons press in a touch; inputs and selects glide between states. */
+.btn, .btn-secondary, .btn-danger { transition-property: color, background-color, border-color, box-shadow, filter, scale, opacity; transition-duration: 0.18s; }
+.btn:active, .btn-secondary:active, .btn-danger:active { scale: 0.97; }
+.input, .auth-input, select, textarea { transition: border-color 0.18s, box-shadow 0.18s, background-color 0.18s; }
+/* Text areas grow with what you type instead of jumping to a scrollbar (where the browser supports it). */
+textarea.input { field-sizing: content; min-height: 2.75rem; max-height: 20rem; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .flash-in { animation: none; }
+  main li, main .card, main tbody tr, .btn, .btn-secondary, .btn-danger { transition: none; }
+}
+
+/* ---------- Our work showreel (landing page) ---------- */
+.work-card {
+  border: 1px solid rgb(255 255 255 / 0.12);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--tone) 22%, transparent), rgb(255 255 255 / 0.04) 45%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 30px 60px -24px rgb(0 0 0 / 0.8);
+  transition: opacity 0.35s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+.work-card:hover, .work-card:focus-visible {
+  border-color: color-mix(in srgb, var(--tone) 70%, transparent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 30px 80px -20px color-mix(in srgb, var(--tone) 55%, transparent);
+}
+.work-chip {
+  color: #0b0b0d;
+  background: var(--tone);
+  box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--tone) 80%, transparent);
+}
+.work-caption {
+  border: 1px solid rgb(255 255 255 / 0.12);
+  background: linear-gradient(180deg, rgb(20 16 20 / 0.72), rgb(10 8 10 / 0.9));
+  border-left: 3px solid var(--tone);
+}
+.work-more { grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.35s cubic-bezier(.2,.8,.2,1), opacity 0.25s ease; }
+.work-card:hover .work-more, .work-card:focus-visible .work-more { grid-template-rows: 1fr; opacity: 1; }
+.work-play {
+  translate: -50% -50%;
+  scale: 0.75;
+  opacity: 0;
+  background: color-mix(in srgb, var(--tone) 85%, transparent);
+  box-shadow: 0 10px 30px -8px var(--tone);
+  transition: scale 0.3s ease, opacity 0.3s ease;
+}
+.work-card:hover .work-play, .work-card:focus-visible .work-play { scale: 1; opacity: 1; }
+
+/* Hovering a kind lights up its cards and dims the rest */
+.work-track[data-filter] .work-card { opacity: 0.22; }
+.work-track[data-filter="Reel"] .work-card[data-kind="Reel"],
+.work-track[data-filter="Explainer"] .work-card[data-kind="Explainer"],
+.work-track[data-filter="Podcast"] .work-card[data-kind="Podcast"],
+.work-track[data-filter="Film"] .work-card[data-kind="Film"],
+.work-track[data-filter="Documentation"] .work-card[data-kind="Documentation"] {
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--tone) 75%, transparent);
+}
+
+.work-point { border: 1px solid transparent; transition: background-color 0.2s ease, border-color 0.2s ease; }
+.work-point:not(:disabled):hover, .work-point:focus-visible, .work-point.is-current {
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+  border-color: color-mix(in srgb, var(--tone) 35%, transparent);
+}
+.work-point:disabled { opacity: 0.45; cursor: default; }
+.work-dot { background: var(--tone); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone) 22%, transparent); transition: box-shadow 0.25s ease; }
+.work-point.is-current .work-dot { box-shadow: 0 0 0 5px color-mix(in srgb, var(--tone) 30%, transparent), 0 0 14px var(--tone); }
+
+@media (prefers-reduced-motion: reduce) {
+  .work-more, .work-play, .work-card { transition: none; }
+}
+
+/* SAR tracker: the "Add a shoot" panel opens without a jump */
+.sar-details summary::-webkit-details-marker { display: none; }
+.sar-details .sar-plus { display: inline-block; transition: rotate 0.25s ease; }
+.sar-details[open] .sar-plus { rotate: 45deg; }
+.sar-details[open] > form { animation: flash-in 0.25s ease both; }
+/* SAR cards: the summary stays, the arrow opens footage, progress and the update form. */
+.sar-card > summary::-webkit-details-marker { display: none; }
+.sar-card .sar-chevron svg { transition: rotate 0.25s ease; }
+.sar-card[open] .sar-chevron svg { rotate: 180deg; }
+.sar-card[open] > .sar-body { animation: flash-in 0.25s ease both; }
+@media (prefers-reduced-motion: reduce) { .sar-card .sar-chevron svg { transition: none; } .sar-card[open] > .sar-body { animation: none; } }

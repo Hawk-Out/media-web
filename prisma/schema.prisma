@@ -1,0 +1,320 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MemberTag {
+  TEAM_LEAD
+  MEMBER
+  ASSOCIATE_MEMBER
+  INTERN
+}
+
+enum UserStatus {
+  PENDING
+  APPROVED
+  DISABLED
+  REJECTED
+}
+
+enum EventType {
+  // The two types the app offers now.
+  TEST
+  SHOOT
+  // Older, more specific types: kept so events saved with them still load.
+  AUTONOMOUS_TEST
+  COMMUNICATION_TEST
+  OTHER_TEST
+  ROBOTICS_2MIN_SHOOT
+  REELS_SHOOT
+  DOCUMENTATION_SHOOT
+  OTHER_SHOOT
+}
+
+enum AttendanceStatus {
+  PRESENT
+  LATE
+  ABSENT
+  EXCUSED
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  // Older "Done" tasks: shown as Completed. New tasks never get this status.
+  DONE
+  SUBMITTED_FOR_REVIEW
+  CHANGES_REQUESTED
+  COMPLETED
+}
+
+enum GearStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  PURCHASED
+}
+
+model User {
+  id           String       @id @default(cuid())
+  email        String       @unique
+  name         String?
+  passwordHash String?
+  // Team role: Team lead, Member or Intern. The admin picks it when approving the sign-up.
+  // (The admin is a separate account whose login comes from the environment, not a user row.)
+  tag          MemberTag    @default(INTERN)
+  status       UserStatus   @default(PENDING)
+  // Set when the sign-up code is entered. Older accounts may have none.
+  emailVerifiedAt DateTime?
+  createdAt    DateTime     @default(now())
+  // Profile
+  avatarUrl    String?
+  bio          String?
+  skills       String[]     @default([])
+  phone        String?
+  facebookUrl  String?
+  instagramUrl String?
+  portfolioUrl String?
+  attendance   Attendance[]
+  ratings      Rating[]
+  tasks        Task[]
+  roleChanges  RoleChange[]
+}
+
+// Who changed whose role, and when (promotions, approvals, admin changes).
+model RoleChange {
+  id        String     @id @default(cuid())
+  userId    String
+  fromTag   MemberTag?
+  toTag     MemberTag
+  byName    String
+  byRole    String
+  createdAt DateTime   @default(now())
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model LoginCode {
+  id        String   @id @default(cuid())
+  email     String
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([email])
+}
+
+model Event {
+  id            String       @id @default(cuid())
+  title         String
+  type          EventType
+  startsAt      DateTime
+  endsAt        DateTime?
+  location      String?
+  instructions  String?
+  googleEventId String?
+  createdBy     String
+  createdAt     DateTime     @default(now())
+  attendance    Attendance[]
+  ratings       Rating[]
+
+  @@index([startsAt])
+}
+
+model Attendance {
+  id        String           @id @default(cuid())
+  eventId   String
+  userId    String
+  status    AttendanceStatus
+  updatedAt DateTime         @updatedAt
+  event     Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+}
+
+model Rating {
+  id        String   @id @default(cuid())
+  eventId   String
+  userId    String
+  score     Int
+  note      String?
+  ratedBy   String
+  updatedAt DateTime @updatedAt
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+}
+
+model Component {
+  id        String   @id @default(cuid())
+  name      String
+  category  String
+  imageUrl  String?
+  location  String?
+  note      String?
+  createdAt DateTime @default(now())
+}
+
+// The to-buy list from before gear requests existed. Kept so older records stay visible.
+model NeededItem {
+  id          String    @id @default(cuid())
+  name        String
+  quantity    Int       @default(1)
+  priceRm     Decimal?  @db.Decimal(10, 2)
+  link        String?
+  requestedBy String
+  bought      Boolean   @default(false)
+  boughtAt    DateTime?
+  createdAt   DateTime  @default(now())
+}
+
+// Anyone approved asks for gear. Team leads or the admin approve or reject it, then mark it
+// purchased. A request never adds itself to the inventory; that is a separate step.
+model GearRequest {
+  id              String       @id @default(cuid())
+  itemName        String
+  quantity        Int          @default(1)
+  reason          String
+  link            String?
+  estPrice        Decimal?     @db.Decimal(10, 2)
+  status          GearStatus   @default(PENDING)
+  reviewNote      String?
+  requestedById   String?
+  requestedByName String
+  inventoryId     String?
+  createdAt       DateTime     @default(now())
+  events          GearRequestEvent[]
+}
+
+// Purchase history: who moved a request to which state, and when.
+model GearRequestEvent {
+  id         String      @id @default(cuid())
+  requestId  String
+  fromStatus GearStatus?
+  toStatus   GearStatus
+  note       String?
+  byName     String
+  byRole     String
+  createdAt  DateTime    @default(now())
+  request    GearRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId])
+}
+
+// Truly anonymous: there is no column that links a complaint to the person who sent it (no user,
+// email, IP address or exact time; only the day). Nobody, the admin included, can find the sender.
+model Complaint {
+  id        String   @id @default(cuid())
+  category  String
+  body      String
+  createdOn DateTime @db.Date
+  resolved  Boolean  @default(false)
+  events    ComplaintEvent[]
+}
+
+// What was done about a complaint: resolved or reopened, by whom, when and with what note.
+model ComplaintEvent {
+  id          String    @id @default(cuid())
+  complaintId String
+  action      String
+  note        String?
+  byName      String
+  byRole      String
+  createdAt   DateTime  @default(now())
+  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+
+  @@index([complaintId])
+}
+
+model Task {
+  id             String     @id @default(cuid())
+  title          String
+  details        String?
+  dueDate        DateTime?
+  status         TaskStatus @default(TODO)
+  // Empty = an open task that a member can pick up.
+  assigneeId     String?
+  assignedBy     String
+  // The latest submission and review.
+  submission     String?
+  submissionLink String?
+  reviewNote     String?
+  createdAt      DateTime   @default(now())
+  assignee       User?      @relation(fields: [assigneeId], references: [id], onDelete: Cascade)
+  events         TaskEvent[]
+}
+
+// Task history: created, picked up, started, submitted, changes requested, approved.
+model TaskEvent {
+  id        String   @id @default(cuid())
+  taskId    String
+  kind      String
+  note      String?
+  link      String?
+  byName    String
+  byRole    String
+  createdAt DateTime @default(now())
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+}
+
+// Leaders of the other sub-teams, who only get the SAR section. The admin makes each username and
+// password. They are not team members, so they are kept apart from User on purpose.
+model SarGuest {
+  id             String   @id @default(cuid())
+  username       String   @unique // always lowercase
+  name           String
+  subTeam        String
+  passwordHash   String
+  active         Boolean  @default(true)
+  // Goes up when the password is reset or the account is turned off: older sign-ins stop working.
+  sessionVersion Int      @default(0)
+  createdAt      DateTime @default(now())
+}
+
+// SAR (System Analysis and Review) shoot tracker. Sub-team and status are plain text, so the lists
+// can change in lib/sar.ts without a database change.
+model SarShoot {
+  id            String   @id @default(cuid())
+  date          DateTime
+  subTeam       String
+  topic         String
+  place         String?
+  crew          String?
+  status        String   @default("PLANNED")
+  // A folder path on someone's PC (e.g. D:\UMRT\SAR\Autonomous) or a Google Drive link.
+  footage       String?
+  notes         String?
+  createdByName String
+  updatedByName String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  updates       SarUpdate[]
+
+  @@index([date])
+}
+
+/// One step in a SAR shoot's progress: added, status changed, a progress note, or edited.
+/// Shown as the timeline on the SAR page and the shoot's report page.
+model SarUpdate {
+  id         String   @id @default(cuid())
+  shootId    String
+  kind       String   // "added" | "status" | "note" | "edited"
+  fromStatus String?
+  status     String   // the status after this step
+  note       String?
+  byName     String
+  createdAt  DateTime @default(now())
+  shoot      SarShoot @relation(fields: [shootId], references: [id], onDelete: Cascade)
+
+  @@index([shootId, createdAt])
+}

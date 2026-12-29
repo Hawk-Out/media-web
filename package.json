@@ -1,0 +1,42 @@
+{
+  "name": "media-web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --turbopack",
+    "demo": "node scripts/demo.mjs",
+    "build": "prisma generate && next build",
+    "start": "next start",
+    "postinstall": "prisma generate",
+    "db:push": "prisma db push",
+    "db:studio": "prisma studio",
+    "hash-password": "node scripts/hash-password.mjs",
+    "check": "node scripts/check-setup.mjs",
+    "typecheck": "tsc --noEmit",
+    "demo:fast": "node scripts/demo.mjs --fast"
+  },
+  "dependencies": {
+    "@googleapis/calendar": "^20.2.0",
+    "@prisma/client": "^6.19.3",
+    "@vercel/blob": "^1.1.1",
+    "bcryptjs": "^3.0.2",
+    "jose": "^6.1.0",
+    "next": "^15.5.31",
+    "nodemailer": "^7.0.6",
+    "prisma": "^6.19.3",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "server-only": "^0.0.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.18.0",
+    "@types/nodemailer": "^7.0.1",
+    "@types/react": "^19.1.12",
+    "@types/react-dom": "^19.1.9",
+    "@types/three": "^0.187.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.2"
+  }
+}
