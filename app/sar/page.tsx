@@ -213,7 +213,7 @@ export default async function SarPage({ searchParams }: { searchParams: Promise<
                     </summary>
 
                     <div className="sar-body space-y-4 border-t border-white/10 p-4 sm:p-5">
-                      <div className="grid gap-4 md:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                         <div className="space-y-3">
                           <div>
                             <p className="label">Footage location</p>

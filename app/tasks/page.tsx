@@ -188,7 +188,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
         <>
           <section className="card">
             <h2 className="h2 mb-3">Give a task</h2>
-            <form action={assignTask} className="grid gap-3 md:grid-cols-2">
+            <form action={assignTask} className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <div>
                 <label className="label" htmlFor="assigneeId">Give to</label>
                 <select id="assigneeId" name="assigneeId" required className="input" defaultValue="">

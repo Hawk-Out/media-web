@@ -198,7 +198,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
                   </div>
                 </div>
               ) : null}
-              <div className="grid gap-6 lg:grid-cols-2">
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <div>
                   <h3 className="mb-2 text-sm font-semibold text-slate-200">Attendance</h3>
                   {!canSeeAttendance(selected.id) ? <p className="muted">Each person sees only their own attendance.</p> : <ul className="space-y-1">

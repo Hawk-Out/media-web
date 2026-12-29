@@ -55,7 +55,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
 
       <Flash error={error} ok={sp.saved ? "Profile saved." : sp.photo ? "Photo saved. It now shows everywhere on the site." : null} />
 
-      <form action={saveProfile} className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
+      <form action={saveProfile} className="grid grid-cols-1 gap-6 lg:grid-cols-[1.1fr_1fr]">
         <section className="card space-y-5">
           <h2 className="h2">Picture</h2>
           <AvatarPicker key={u.avatarUrl ?? "none"} current={u.avatarUrl} name={u.name || "you"} saveAction={saveAvatar} />

@@ -949,11 +949,19 @@ function startEngine(wrap: HTMLDivElement, live: React.RefObject<Live>) {
   let raf = 0;
   let last = 0;
   let doneSent = false;
+  // Touch-first devices (phones, tablets) have far weaker GPUs than the laptops this was tuned on.
+  const PHONE = window.matchMedia("(pointer: coarse)").matches;
+  let quality = 1; // drops when frames come in slow
+  const gaps: number[] = [];
+  let resumed = true;
 
   function tick(now: number) {
     raf = 0;
     // The first frame after a start measures from the start, so a slow first frame can't jump ahead.
     const dt = Math.min(1 / 30, Math.max(0, (now - last) / 1000));
+    // The first frame after a (re)start measures from kick(), not from the last frame drawn.
+    const frameGap = resumed ? 0 : now - last;
+    resumed = false;
     last = now;
     const { settings: P, loop, speed, time: fixed } = live.current!;
     const end = endOf(P);
@@ -989,14 +997,29 @@ function startEngine(wrap: HTMLDivElement, live: React.RefObject<Live>) {
         dirty = true;
       }
     }
+    // Frame-rate watch: if the GPU can't keep up (phones), draw fewer pixels. The glass is soft,
+    // so a lower resolution barely shows, while dropped frames show a lot.
+    // The median of 9 frames is used, so one hitch (a texture upload, a tab switch) changes nothing.
+    if (playing && frameGap > 0) {
+      gaps.push(frameGap);
+      if (gaps.length === 9) {
+        gaps.sort((a, b) => a - b);
+        if (gaps[4] > 24 && quality > 0.55) {
+          quality *= 0.8;
+          dirty = true;
+        }
+        gaps.length = 0;
+      }
+    }
     if (dirty && logo && renderer && !lost) {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, PHONE ? 1.5 : 2);
       const cw = canvas.clientWidth;
       const ch = canvas.clientHeight;
       // Only the middle of the screen holds the logo, but the canvas covers it all: keep the pixel
       // count in check on big, dense screens so the 20-sample glass pass stays at full frame rate.
-      const budget = Math.sqrt(2_600_000 / Math.max(1, cw * ch));
-      const scale = Math.min(dpr, Math.max(1, budget));
+      // Phone GPUs get a much smaller budget than laptops.
+      const budget = Math.sqrt((PHONE ? 900_000 : 2_600_000) / Math.max(1, cw * ch));
+      const scale = Math.max(0.6, Math.min(dpr, Math.max(1, budget)) * quality);
       const w = Math.max(1, Math.round(cw * scale));
       const h = Math.max(1, Math.round(ch * scale));
       if (canvas.width !== w || canvas.height !== h) {
@@ -1013,6 +1036,7 @@ function startEngine(wrap: HTMLDivElement, live: React.RefObject<Live>) {
   function kick() {
     if (raf || !visible || lost) return;
     last = performance.now();
+    resumed = true;
     raf = requestAnimationFrame(tick);
   }
 

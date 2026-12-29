@@ -69,7 +69,7 @@ export default async function SarReportPage({ params, searchParams }: { params: 
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1.2fr]">
         <section className="card space-y-4">
           <h2 className="h2">Details</h2>
           <dl className="grid gap-4 sm:grid-cols-2">

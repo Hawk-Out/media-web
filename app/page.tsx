@@ -56,7 +56,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </div>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[2fr_1fr]">
         <div className="space-y-2">
           <MonthCalendar year={year} month={month} events={monthEvents} sar={monthSar} todayKey={todayKey} />
           <div className="flex flex-wrap items-center gap-4 text-xs text-slate-400">

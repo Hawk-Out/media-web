@@ -50,7 +50,7 @@ export default function MonthCalendar({ year, month, events, sar = [], todayKey 
 
   return (
     <div className="card">
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="h2">{title}</h2>
         <div className="flex gap-2">
           <Link href={`/?month=${prev}`} className="btn-secondary" aria-label="Previous month">Previous</Link>
@@ -100,7 +100,7 @@ function EventChip({ e, alignRight }: { e: Event; alignRight: boolean }) {
       {/* Hover card */}
       <span
         role="tooltip"
-        className={`pointer-events-none absolute bottom-[calc(100%+8px)] z-30 w-56 translate-y-1 scale-[0.98] rounded-xl border border-white/15 bg-[#17171a] p-3 text-left text-xs font-normal leading-snug text-slate-200 opacity-0 shadow-[0_18px_40px_-12px_rgb(0_0_0/0.8)] transition-[opacity,translate,scale] duration-200 ease-out group-hover/chip:translate-y-0 group-hover/chip:scale-100 group-hover/chip:opacity-100 group-hover/chip:delay-100 group-focus-visible/chip:translate-y-0 group-focus-visible/chip:scale-100 group-focus-visible/chip:opacity-100 ${alignRight ? "right-0 origin-bottom-right" : "left-0 origin-bottom-left"}`}
+        className={`pointer-events-none absolute bottom-[calc(100%+8px)] z-30 w-56 max-sm:hidden translate-y-1 scale-[0.98] rounded-xl border border-white/15 bg-[#17171a] p-3 text-left text-xs font-normal leading-snug text-slate-200 opacity-0 shadow-[0_18px_40px_-12px_rgb(0_0_0/0.8)] transition-[opacity,translate,scale] duration-200 ease-out group-hover/chip:translate-y-0 group-hover/chip:scale-100 group-hover/chip:opacity-100 group-hover/chip:delay-100 group-focus-visible/chip:translate-y-0 group-focus-visible/chip:scale-100 group-focus-visible/chip:opacity-100 ${alignRight ? "right-0 origin-bottom-right" : "left-0 origin-bottom-left"}`}
       >
         <span className={`mb-1 flex items-center gap-1.5 text-[10px] font-semibold tracking-widest uppercase ${style.text}`}>
           <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />{kind}
@@ -135,7 +135,7 @@ function SarChip({ r, alignRight }: { r: SarShoot; alignRight: boolean }) {
       <span className="truncate">SAR</span>
       <span
         role="tooltip"
-        className={`pointer-events-none absolute bottom-[calc(100%+8px)] z-30 w-56 translate-y-1 scale-[0.98] rounded-xl border border-white/15 bg-[#17171a] p-3 text-left text-xs leading-snug font-normal text-slate-200 opacity-0 shadow-[0_18px_40px_-12px_rgb(0_0_0/0.8)] transition-[opacity,translate,scale] duration-200 ease-out group-hover/chip:translate-y-0 group-hover/chip:scale-100 group-hover/chip:opacity-100 group-hover/chip:delay-100 group-focus-visible/chip:translate-y-0 group-focus-visible/chip:scale-100 group-focus-visible/chip:opacity-100 ${alignRight ? "right-0 origin-bottom-right" : "left-0 origin-bottom-left"}`}
+        className={`pointer-events-none absolute bottom-[calc(100%+8px)] z-30 w-56 max-sm:hidden translate-y-1 scale-[0.98] rounded-xl border border-white/15 bg-[#17171a] p-3 text-left text-xs leading-snug font-normal text-slate-200 opacity-0 shadow-[0_18px_40px_-12px_rgb(0_0_0/0.8)] transition-[opacity,translate,scale] duration-200 ease-out group-hover/chip:translate-y-0 group-hover/chip:scale-100 group-hover/chip:opacity-100 group-hover/chip:delay-100 group-focus-visible/chip:translate-y-0 group-focus-visible/chip:scale-100 group-focus-visible/chip:opacity-100 ${alignRight ? "right-0 origin-bottom-right" : "left-0 origin-bottom-left"}`}
       >
         <span className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold tracking-widest text-violet-300 uppercase">
           <span className="h-1.5 w-1.5 rounded-full bg-violet-400" />SAR · {r.subTeam}
