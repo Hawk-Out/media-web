@@ -213,7 +213,7 @@ export default async function ComponentsPage({ searchParams }: { searchParams: P
                   {r.reviewNote ? <p className="text-xs text-slate-400">Note: {r.reviewNote}</p> : null}
                 </div>
                 {viewer.perms.admin ? (
-                  <form action={deleteGearRequest}><input type="hidden" name="id" value={r.id} /><SubmitButton className="text-sm underline">Delete</SubmitButton></form>
+                  <form action={deleteGearRequest}><input type="hidden" name="id" value={r.id} /><SubmitButton className="text-sm text-rose-300 underline hover:text-rose-200" doneLabel="Deleted" confirmText={`Delete the request for "${r.itemName}"? This can't be undone.`}>Delete</SubmitButton></form>
                 ) : null}
               </div>
               {manage && (r.status === "PENDING" || r.status === "REJECTED" || r.status === "APPROVED") ? (
@@ -325,7 +325,7 @@ export default async function ComponentsPage({ searchParams }: { searchParams: P
                     <td>{i.priceRm ? tk(Number(i.priceRm)) : "—"}</td>
                     <td>{i.priceRm ? tk(lineTotal(i)) : "—"}</td>
                     <td>{i.requestedBy}</td>
-                    <td>{viewer.perms.admin ? <form action={deleteNeeded}><input type="hidden" name="id" value={i.id} /><SubmitButton className="text-sm underline">Delete</SubmitButton></form> : null}</td>
+                    <td>{viewer.perms.admin ? <form action={deleteNeeded}><input type="hidden" name="id" value={i.id} /><SubmitButton className="text-sm text-rose-300 underline hover:text-rose-200" doneLabel="Deleted" confirmText={`Delete "${i.name}" from the list? This can't be undone.`}>Delete</SubmitButton></form> : null}</td>
                   </tr>
                 ))}
               </tbody>

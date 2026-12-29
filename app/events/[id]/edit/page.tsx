@@ -4,6 +4,7 @@ import { requirePerm } from "@/lib/auth";
 import EventForm from "@/components/EventForm";
 import Flash from "@/components/Flash";
 import { deleteEvent } from "@/app/actions/events";
+import SubmitButton from "@/components/SubmitButton";
 
 const ERRORS: Record<string, string> = {
   missing: "Please fill in the title, type and start time.",
@@ -24,7 +25,7 @@ export default async function EditEventPage({ params, searchParams }: { params: 
       {viewer.perms.admin ? (
         <form action={deleteEvent} className="max-w-2xl">
           <input type="hidden" name="id" value={event.id} />
-          <button className="btn-danger">Delete this event</button>
+          <SubmitButton className="btn-danger" doneLabel="Deleted" confirmText={`Delete "${event.title}"? Its attendance, ratings and calendar entry go too. This can't be undone.`}>Delete this event</SubmitButton>
           <p className="muted mt-1">This also removes its attendance and ratings, and the Google Calendar entry. Only admins can delete.</p>
         </form>
       ) : null}

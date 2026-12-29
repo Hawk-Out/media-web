@@ -19,7 +19,9 @@ import { oneOf, optStr, str } from "@/lib/validate";
  *   handler's name (who resolved it), never the sender's.
  */
 export async function sendComplaint(fd: FormData) {
-  await requireViewer();
+  const viewer = await requireViewer();
+  // The admin receives complaints; they don't send them.
+  if (viewer.perms.admin) redirect("/complaints");
   const category = oneOf(str(fd, "category"), COMPLAINT_CATEGORIES) ?? "Other";
   const body = str(fd, "body", 5000);
   if (body.length < 5) redirect("/complaints?error=short");

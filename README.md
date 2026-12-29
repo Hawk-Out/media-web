@@ -157,7 +157,7 @@ then run `prisma/upgrade-v4-data.sql`). Going from v3 straight to v5 is the same
 | Add and edit inventory | ✓ | ✓ | ✓ | |
 | Pick up open tasks | | ✓ | ✓ | |
 | Start, submit and resubmit own tasks | | ✓ | ✓ | ✓ |
-| Request gear, send complaints, edit own profile | | ✓ | ✓ | ✓ |
+| Request gear, send complaints, edit own profile (the admin only receives complaints) | | ✓ | ✓ | ✓ |
 | Download the Excel workbook | all sheets | all sheets | gear sheets | |
 | Download the task list as Excel ("Download Excel" under All tasks, `/export/tasks`) | ✓ | ✓ | ✓ | |
 | Download the components list as Excel ("Download Excel" under We have, `/export/components`) | ✓ | ✓ | ✓ | ✓ |

@@ -29,10 +29,12 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
     <div className="space-y-6">
       <div>
         <h1 className="h1">Complaints</h1>
-        <p className="muted">Team leads and the admin read complaints and sort them out.</p>
+        <p className="muted">{viewer.perms.admin ? "Complaints from the team. Nobody's name is saved with them, so you see what was written, never who wrote it." : "Team leads and the admin read complaints and sort them out."}</p>
       </div>
       <Flash error={sp.error ? "Please write a little more." : null} ok={sp.sent ? "Sent anonymously. Thank you." : sp.saved ? "Saved." : null} />
 
+      {/* The admin only receives complaints, so the admin gets no send form. */}
+      {viewer.perms.admin ? null : (
       <section className="card space-y-3">
         <h2 className="h2">Send a complaint</h2>
         <form action={sendComplaint} className="space-y-3">
@@ -50,6 +52,7 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
           <button className="btn">Send anonymously</button>
         </form>
       </section>
+      )}
 
       {viewer.perms.readComplaints ? (
         <section className="card">
@@ -63,7 +66,7 @@ export default async function ComplaintsPage({ searchParams }: { searchParams: P
                     <span className="muted">{fmtDate(c.createdOn)}</span>
                     {c.resolved ? <span className="badge border-emerald-400/30 bg-emerald-500/15 text-emerald-200">Resolved</span> : <span className="badge border-amber-400/30 bg-amber-500/15 text-amber-200">Open</span>}
                     {viewer.perms.admin ? (
-                      <form action={deleteComplaint} className="ml-auto"><input type="hidden" name="id" value={c.id} /><SubmitButton className="text-sm underline">Delete</SubmitButton></form>
+                      <form action={deleteComplaint} className="ml-auto"><input type="hidden" name="id" value={c.id} /><SubmitButton className="text-sm text-rose-300 underline hover:text-rose-200" doneLabel="Deleted" confirmText="Delete this complaint? This can't be undone.">Delete</SubmitButton></form>
                     ) : null}
                   </div>
                   <p className="whitespace-pre-wrap text-sm">{c.body}</p>
