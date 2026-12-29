@@ -109,15 +109,19 @@ export default async function ComponentsPage({ searchParams }: { searchParams: P
             <h2 className="font-display text-xl font-semibold text-white">We have</h2>
             <p className="muted">Photos and names of our gear, so nobody has to remember what everything is called.</p>
           </div>
-          <form className="flex flex-wrap gap-2">
-            <input name="q" defaultValue={q} placeholder="Search by name or note" className="input max-w-xs" />
-            <select name="category" defaultValue={cat ?? ""} className="input max-w-[12rem]">
-              <option value="">All categories</option>
-              {COMPONENT_CATEGORIES.map((x) => <option key={x}>{x}</option>)}
-            </select>
-            <button className="btn-secondary">Search</button>
-          </form>
+          <a href="/export/components" className="btn-secondary" download>
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14" /></svg>
+            Download Excel
+          </a>
         </div>
+        <form className="flex flex-wrap gap-2">
+          <input name="q" defaultValue={q} placeholder="Search by name or note" className="input max-w-xs" />
+          <select name="category" defaultValue={cat ?? ""} className="input max-w-[12rem]">
+            <option value="">All categories</option>
+            {COMPONENT_CATEGORIES.map((x) => <option key={x}>{x}</option>)}
+          </select>
+          <button className="btn-secondary">Search</button>
+        </form>
         <Flash error={error} ok={sp.ok ? "Saved." : null} />
 
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">

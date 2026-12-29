@@ -40,6 +40,7 @@ v10 is built on v8 (the v9 Mars landing page is not included; umrt-media-v9.zip 
 - **SAR guests:** logins for the leaders of the other sub-teams. The admin makes them under Members → People & approvals → SAR guests (name, sub-team, username, password). They sign in on the normal sign-in page and get the SAR section only: add, edit and update any shoot and download the SAR Excel sheet, but not delete. The timeline shows them as "Name (Sub-team)". A new password or **Turn off** signs them out everywhere. In code, `requireViewer()` keeps guests out and `requireSarViewer()` lets them in (`lib/auth.ts`). This is a new SarGuest table: run `npx prisma db push` once, before deploying.
 - **Footage location:** paste a folder path on your PC (like `D:\UMRT\SAR\Autonomous\06 Jan`) or a Google Drive link. A link gets an **Open** button; a path gets a **Copy** button so you can paste it into File Explorer (browsers can't open folders on your PC from a website).
 - **Filters** by sub-team and by status, a count of shoots, done shoots and shoots with a footage location, and a quick status change on each row that saves in place.
+- **Who's on it:** the form lists the team's names (team leads, members, associate members, interns), so you tap names instead of typing them. The box stays free text, so you can add a job after a name ("Rafi Ahmed (camera)") or someone from another team. Only names are shown, nothing else about anyone (`components/CrewField.tsx`).
 - **Excel:** "Download Excel" on the SAR page gives a SAR-only sheet to everyone who's approved. The main workbook now has a "SAR shoots" sheet too (team leads, the admin and members).
 - **Calendar:** SAR shoots show on the dashboard calendar as violet "SAR" chips with a hover card; clicking opens that row on the SAR page.
 - **Easy to change:** the sub-teams (Autonomous, Arm, Science, Communication, Electrical, Mechanical, Whole team; Software was removed because it is the same team as Autonomous) and the statuses (Planned, Shot, Footage saved, Editing, In review, Done) are lists in `lib/sar.ts`. The Excel columns are in `lib/export-columns.ts` under "SAR shoots". Both are a first guess; send your own sheet and they can be matched to it.
@@ -159,6 +160,7 @@ then run `prisma/upgrade-v4-data.sql`). Going from v3 straight to v5 is the same
 | Request gear, send complaints, edit own profile | | ✓ | ✓ | ✓ |
 | Download the Excel workbook | all sheets | all sheets | gear sheets | |
 | Download the task list as Excel ("Download Excel" under All tasks, `/export/tasks`) | ✓ | ✓ | ✓ | |
+| Download the components list as Excel ("Download Excel" under We have, `/export/components`) | ✓ | ✓ | ✓ | ✓ |
 
 Every rule is checked on the server (pages, actions and downloads), not only by hiding buttons.
 

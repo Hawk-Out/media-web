@@ -9,6 +9,8 @@ import { addSarShoot, deleteSarShoot, setSarStatus, updateSarShoot } from "@/app
 import Flash from "@/components/Flash";
 import FootageLink from "@/components/FootageLink";
 import SubmitButton from "@/components/SubmitButton";
+import CrewField, { type CrewGroup } from "@/components/CrewField";
+import { TAGS } from "@/lib/labels";
 import { Chip, SarTimeline, doneAt, stepsFor } from "@/components/SarBits";
 
 export const metadata = { title: "SAR shoots" };
@@ -24,7 +26,7 @@ const ERRORS: Record<string, string> = {
 const monthTitle = (d: Date) => new Intl.DateTimeFormat("en-BD", { timeZone: env.timeZone, month: "long", year: "numeric" }).format(d);
 const dayTitle = (d: Date) => new Intl.DateTimeFormat("en-BD", { timeZone: env.timeZone, weekday: "short", day: "numeric", month: "short" }).format(d);
 
-function ShootFields({ s }: { s?: SarShoot }) {
+function ShootFields({ s, crew }: { s?: SarShoot; crew: CrewGroup[] }) {
   const teams = SAR_SUB_TEAMS.map((t) => t.name as string);
   if (s && !teams.includes(s.subTeam)) teams.push(s.subTeam); // a sub-team that has since been renamed
   return (
@@ -57,7 +59,7 @@ function ShootFields({ s }: { s?: SarShoot }) {
       </div>
       <div className="sm:col-span-2 lg:col-span-3">
         <label className="label" htmlFor="sar-crew">Who&apos;s on it</label>
-        <input id="sar-crew" name="crew" maxLength={300} defaultValue={s?.crew ?? ""} className="input" placeholder="e.g. Rafi (camera), Nadia (sound), Fahim (drone)" />
+        <CrewField key={s?.id ?? "new"} id="sar-crew" defaultValue={s?.crew ?? ""} groups={crew} />
       </div>
       <div className="sm:col-span-2 lg:col-span-3">
         <label className="label" htmlFor="sar-footage">Footage location</label>
@@ -77,10 +79,13 @@ export default async function SarPage({ searchParams }: { searchParams: Promise<
   const sp = await searchParams;
   const team = sp.team && sp.team.length <= 60 ? sp.team : undefined;
   const status = SAR_STATUSES.some((s) => s.value === sp.status) ? sp.status : undefined;
-  const [all, editing] = await Promise.all([
+  const [all, editing, team_] = await Promise.all([
     db.sarShoot.findMany({ orderBy: { date: "asc" }, include: { updates: true } }),
     sp.edit ? db.sarShoot.findUnique({ where: { id: sp.edit } }) : Promise.resolve(null),
+    // Names for "Who's on it" (names only, nothing else about them).
+    db.user.findMany({ where: { status: "APPROVED", name: { not: null } }, select: { name: true, tag: true }, orderBy: { name: "asc" } }),
   ]);
+  const crew: CrewGroup[] = TAGS.map((t) => ({ label: t.label + "s", names: [...new Set(team_.filter((u) => u.tag === t.value && u.name?.trim()).map((u) => u.name!.trim()))] })).filter((g) => g.names.length);
   const matching = all.filter((r) => (!team || r.subTeam === team) && (!status || r.status === status));
   // Done shoots leave the list and go to History (newest first), where each opens its report.
   const rows = matching.filter((r) => r.status !== "DONE");
@@ -136,7 +141,7 @@ export default async function SarPage({ searchParams }: { searchParams: Promise<
             <Link href={`/sar#sar-${editing.id}`} className="btn-secondary">Cancel</Link>
           </div>
           <form action={updateSarShoot} className="space-y-4">
-            <ShootFields s={editing} />
+            <ShootFields s={editing} crew={crew} />
             <SubmitButton className="btn px-6" doneLabel="Saved">Save changes</SubmitButton>
           </form>
         </section>
@@ -147,7 +152,7 @@ export default async function SarPage({ searchParams }: { searchParams: Promise<
             <span className="sar-plus text-slate-400" aria-hidden>＋</span>
           </summary>
           <form action={addSarShoot} className="mt-4 space-y-4">
-            <ShootFields />
+            <ShootFields crew={crew} />
             <SubmitButton className="btn px-6" doneLabel="Saved">Add shoot</SubmitButton>
           </form>
         </details>

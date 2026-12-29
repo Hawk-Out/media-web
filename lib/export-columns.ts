@@ -43,6 +43,7 @@ const COMPONENT_COLUMNS: Col<Component>[] = [
   { header: "Category", width: 16, value: (c) => c.category },
   { header: "Where it's kept", width: 26, value: (c) => c.location },
   { header: "Note", width: 44, value: (c) => c.note },
+  { header: "Photo", width: 50, value: (c) => (c.imageUrl && /^https?:\/\//.test(c.imageUrl) ? c.imageUrl : "") },
   { header: "Added", width: 14, type: "date", value: (c) => c.createdAt },
 ];
 export const componentsSheet = (rows: Component[]) => sheet("Components", COMPONENT_COLUMNS, rows);
