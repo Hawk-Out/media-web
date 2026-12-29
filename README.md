@@ -158,6 +158,7 @@ then run `prisma/upgrade-v4-data.sql`). Going from v3 straight to v5 is the same
 | Start, submit and resubmit own tasks | | ✓ | ✓ | ✓ |
 | Request gear, send complaints, edit own profile | | ✓ | ✓ | ✓ |
 | Download the Excel workbook | all sheets | all sheets | gear sheets | |
+| Download the task list as Excel ("Download Excel" under All tasks, `/export/tasks`) | ✓ | ✓ | ✓ | |
 
 Every rule is checked on the server (pages, actions and downloads), not only by hiding buttons.
 

@@ -27,6 +27,29 @@ function StatusChip({ s }: { s: Task["status"] }) {
   return <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${taskStatusTone(s)}`}>{taskStatusLabel(s)}</span>;
 }
 
+/** The coloured left edge of a task card, by status. */
+const EDGE: Record<Task["status"], string> = {
+  TODO: "border-l-slate-400/60",
+  IN_PROGRESS: "border-l-sky-400",
+  SUBMITTED_FOR_REVIEW: "border-l-amber-400",
+  CHANGES_REQUESTED: "border-l-rose-400",
+  COMPLETED: "border-l-emerald-400/70",
+  DONE: "border-l-emerald-400/70",
+};
+const CARD = "rounded-2xl border border-l-4 border-white/10 bg-white/[0.03] p-4 transition-colors hover:bg-white/[0.05]";
+const LIST = "mt-3 space-y-3";
+
+/** "due Dec 31, 2026", in red once the day has passed and the task isn't finished. */
+function Due({ t }: { t: Pick<Task, "dueDate" | "status"> }) {
+  if (!t.dueDate) return null;
+  const late = !isFinished(t.status) && localDayKey(t.dueDate) < localDayKey(new Date());
+  return <span className={late ? "font-medium text-rose-300" : ""}>{late ? "Overdue · " : "Due "}{fmtDate(t.dueDate)}</span>;
+}
+
+function Meta({ children }: { children: React.ReactNode }) {
+  return <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-slate-400 sm:gap-x-2 sm:[&>*:not(:first-child)]:before:mr-2 sm:[&>*:not(:first-child)]:before:text-slate-600 sm:[&>*:not(:first-child)]:before:content-['·']">{children}</p>;
+}
+
 function History({ events }: { events: TaskEvent[] }) {
   if (!events.length) return null;
   return (
@@ -86,18 +109,19 @@ function EditTask({ t, people }: { t: Row; people: Person[] }) {
 function TaskCard({ t, mine, canReview, canDelete, editPeople }: { t: Row; mine: boolean; canReview: boolean; canDelete: boolean; editPeople?: Person[] | null }) {
   const canSubmit = mine && ["TODO", "IN_PROGRESS", "CHANGES_REQUESTED"].includes(t.status);
   return (
-    <li className="border-b border-white/5 py-3 last:border-0">
+    <li className={`${CARD} ${EDGE[t.status]}`}>
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <p className={`font-medium ${isFinished(t.status) ? "text-slate-400" : ""}`}>{t.title}</p>
+            <p className={`text-base font-semibold ${isFinished(t.status) ? "text-slate-400" : ""}`}>{t.title}</p>
             <StatusChip s={t.status} />
           </div>
-          {t.details ? <p className="whitespace-pre-wrap text-sm text-slate-400">{t.details}</p> : null}
-          <p className="muted">
-            {t.assignee ? `For ${t.assignee.name || t.assignee.email} · ` : t.assigneeId === null ? "Open · " : ""}From {t.assignedBy}
-            {t.dueDate ? ` · due ${fmtDate(t.dueDate)}` : ""}
-          </p>
+          <Meta>
+            {t.assignee ? <span>For <span className="text-slate-200">{t.assignee.name || t.assignee.email}</span></span> : t.assigneeId === null ? <span>Open task</span> : null}
+            <span>From {t.assignedBy}</span>
+            <Due t={t} />
+          </Meta>
+          {t.details ? <p className="mt-2 whitespace-pre-wrap text-sm text-slate-300">{t.details}</p> : null}
         </div>
         {mine && (t.status === "TODO" || t.status === "CHANGES_REQUESTED") ? (
           <form action={startTask}><input type="hidden" name="id" value={t.id} /><SubmitButton className="btn-secondary">Start</SubmitButton></form>
@@ -205,7 +229,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
       {manage ? (
         <section className="card border-amber-400/25!">
           <h2 className="h2 mb-1 flex items-center gap-2">Waiting for review {queue.length ? <span className="rounded-full bg-amber-500/25 px-2 text-sm text-amber-100">{queue.length}</span> : null}</h2>
-          {queue.length ? <ul>{queue.map((t) => <TaskCard key={t.id} t={t} mine={false} canReview canDelete={viewer.perms.admin} editPeople={editFor(t)} />)}</ul>
+          {queue.length ? <ul className={LIST}>{queue.map((t) => <TaskCard key={t.id} t={t} mine={false} canReview canDelete={viewer.perms.admin} editPeople={editFor(t)} />)}</ul>
             : <p className="muted">Nothing to review right now.</p>}
         </section>
       ) : null}
@@ -213,7 +237,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
       {viewer.kind === "user" ? (
         <section className="card">
           <h2 className="h2 mb-1">My tasks</h2>
-          {mine.length ? <ul>{(mine as Row[]).sort(byOrder).map((t) => <TaskCard key={t.id} t={t} mine canReview={false} canDelete={false} />)}</ul> : <p className="muted">Nothing given to you.</p>}
+          {mine.length ? <ul className={LIST}>{(mine as Row[]).sort(byOrder).map((t) => <TaskCard key={t.id} t={t} mine canReview={false} canDelete={false} />)}</ul> : <p className="muted">Nothing given to you.</p>}
           <p className="muted mt-2">Start a task, then submit it with a short report or a link. A team lead checks it and marks it completed, or asks for changes.</p>
         </section>
       ) : null}
@@ -223,13 +247,13 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
           <h2 className="h2 mb-1">Open tasks</h2>
           <p className="muted mb-2">Nobody has these yet. Pick one up and it moves to My tasks.</p>
           {open.length ? (
-            <ul>
+            <ul className={LIST}>
               {open.map((t) => (
-                <li key={t.id} className="flex flex-wrap items-start gap-3 border-b border-white/5 py-3 last:border-0">
+                <li key={t.id} className={`${CARD} ${EDGE[t.status]} flex flex-wrap items-start gap-3`}>
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium">{t.title}</p>
-                    {t.details ? <p className="whitespace-pre-wrap text-sm text-slate-400">{t.details}</p> : null}
-                    <p className="muted">From {t.assignedBy}{t.dueDate ? ` · due ${fmtDate(t.dueDate)}` : ""}</p>
+                    <p className="text-base font-semibold">{t.title}</p>
+                    <Meta><span>From {t.assignedBy}</span><Due t={t} /></Meta>
+                    {t.details ? <p className="mt-2 whitespace-pre-wrap text-sm text-slate-300">{t.details}</p> : null}
                   </div>
                   <form action={pickUpTask}><input type="hidden" name="id" value={t.id} /><SubmitButton className="btn">Pick up</SubmitButton></form>
                 </li>
@@ -268,9 +292,12 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
             </form>
           </section>
           <section className="card">
-            <h2 className="h2 mb-1">All tasks</h2>
-            {rest.length ? <ul>{rest.map((t) => <TaskCard key={t.id} t={t} mine={t.assigneeId === me && me !== null} canReview={false} canDelete={viewer.perms.admin} editPeople={editFor(t)} />)}</ul> : <p className="muted">No other tasks.</p>}
-            <p className="muted mt-2">Statuses: {TASK_STATUS.filter((s) => s.value !== "DONE").map((s) => s.label).join(", ")}. {manage ? "" : "Team leads review submitted work. "}Only the admin can delete tasks.</p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="h2 flex items-center gap-2">All tasks {rest.length ? <span className="rounded-full bg-white/10 px-2 text-sm text-slate-200">{rest.length}</span> : null}</h2>
+              <a href="/export/tasks" className="btn-secondary" download><svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14" /></svg>Download Excel</a>
+            </div>
+            {rest.length ? <ul className={LIST}>{rest.map((t) => <TaskCard key={t.id} t={t} mine={t.assigneeId === me && me !== null} canReview={false} canDelete={viewer.perms.admin} editPeople={editFor(t)} />)}</ul> : <p className="muted">No other tasks.</p>}
+            <p className="muted mt-3">Statuses: {TASK_STATUS.filter((s) => s.value !== "DONE").map((s) => s.label).join(", ")}. {manage ? "" : "Team leads review submitted work. "}Only the admin can delete tasks.</p>
           </section>
         </>
       ) : null}
