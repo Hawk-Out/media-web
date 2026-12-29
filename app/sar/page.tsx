@@ -120,7 +120,7 @@ export default async function SarPage({ searchParams }: { searchParams: Promise<
         </div>
       </div>
 
-      <Flash error={error} ok={sp.saved ? "Shoot saved." : null} />
+      <Flash error={error} ok={sp.saved ? "Shoot saved." : sp.deleted ? "Shoot deleted." : null} />
 
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="card"><p className="muted">Shoots</p><p className="font-display text-3xl font-semibold text-white tabular-nums">{all.length}</p></div>
@@ -252,7 +252,7 @@ export default async function SarPage({ searchParams }: { searchParams: Promise<
                           {viewer.perms.manage ? (
                             <form action={deleteSarShoot}>
                               <input type="hidden" name="id" value={r.id} />
-                              <SubmitButton className="btn-secondary text-rose-300 hover:text-rose-200" doneLabel="Deleted">Delete</SubmitButton>
+                              <SubmitButton className="btn-secondary text-rose-300 hover:text-rose-200" doneLabel="Deleted" confirmText={`Delete the SAR shoot "${r.topic}" and its whole progress history? This can't be undone.`}>Delete</SubmitButton>
                             </form>
                           ) : null}
                         </div>
@@ -282,8 +282,8 @@ export default async function SarPage({ searchParams }: { searchParams: Promise<
             {history.map((r) => {
               const finished = doneAt(stepsFor(r, r.updates)) ?? r.updatedAt;
               return (
-                <li key={r.id} id={`sar-${r.id}`} className="scroll-mt-24">
-                  <Link href={`/sar/${r.id}`} className="group flex flex-wrap items-center gap-3 px-4 py-3 transition hover:bg-white/[0.04] sm:px-5">
+                <li key={r.id} id={`sar-${r.id}`} className="flex scroll-mt-24 items-center gap-2 pr-3 sm:pr-4">
+                  <Link href={`/sar/${r.id}`} className="group flex min-w-0 flex-1 flex-wrap items-center gap-3 px-4 py-3 transition hover:bg-white/[0.04] sm:px-5">
                     <span className="h-8 w-1 shrink-0 rounded-full" style={{ background: sarTeamTone(r.subTeam) }} aria-hidden />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium text-white">{r.topic}</p>
@@ -292,6 +292,12 @@ export default async function SarPage({ searchParams }: { searchParams: Promise<
                     <Chip text="Done" tone={sarStatusTone("DONE")} />
                     <span className="text-sm text-slate-400 transition group-hover:text-white">Report →</span>
                   </Link>
+                  {viewer.perms.manage ? (
+                    <form action={deleteSarShoot} className="shrink-0">
+                      <input type="hidden" name="id" value={r.id} />
+                      <SubmitButton className="btn-secondary px-3 py-1.5 text-xs text-rose-300 hover:text-rose-200" doneLabel="Deleted" confirmText={`Delete the SAR shoot "${r.topic}" and its whole progress history? This can't be undone.`}>Delete</SubmitButton>
+                    </form>
+                  ) : null}
                 </li>
               );
             })}

@@ -100,9 +100,12 @@ export async function setSarStatus(fd: FormData) {
   revalidatePath(`/sar/${id}`);
 }
 
+/** Team leads and the admin delete any shoot, in progress or done. From its report page the
+ *  person goes back to the list, since the page is gone. */
 export async function deleteSarShoot(fd: FormData) {
   await requireManager();
   const id = str(fd, "id", 60);
   if (id) await db.sarShoot.deleteMany({ where: { id } });
   refresh();
+  if (fd.get("back") === "list") redirect("/sar?deleted=1");
 }

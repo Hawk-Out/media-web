@@ -36,10 +36,22 @@ export async function saveComponent(fd: FormData) {
   redirect("/components?ok=1");
 }
 
+/** Members, team leads and the admin delete inventory items (not associate members or interns).
+ *  The item's photo is removed from Vercel Blob too, so storage doesn't fill up with orphans. */
 export async function deleteComponent(fd: FormData) {
-  await requireAdmin();
-  await db.component.deleteMany({ where: { id: str(fd, "id", 50) } });
-  // The old photo stays in storage; clean it up in the Vercel Blob dashboard if needed.
+  await requirePerm("editInventory");
+  const id = str(fd, "id", 50);
+  const item = await db.component.findUnique({ where: { id } });
+  if (!item) return revalidatePath("/components");
+  await db.component.delete({ where: { id } });
+  if (item.imageUrl?.includes(".blob.vercel-storage.com/") && process.env.BLOB_READ_WRITE_TOKEN) {
+    try {
+      const { del } = await import("@vercel/blob");
+      await del(item.imageUrl);
+    } catch (e) {
+      console.error("Could not delete the old photo from Blob:", e); // the item itself is gone either way
+    }
+  }
   revalidatePath("/components");
 }
 

@@ -10,7 +10,7 @@ import SubmitButton from "@/components/SubmitButton";
 
 /**
  * Components, on one page:
- * - Inventory (what we have): team leads, the admin and members add and edit; interns look. Only the admin deletes.
+ * - Inventory (what we have): team leads, the admin and members add, edit and delete; associate members and interns look.
  * - Gear requests: anyone approved asks for gear. Team leads and the admin approve or reject, mark it
  *   purchased, then add it to the inventory as a separate step. Everyone sees how their request is going.
  * - Purchase history (team leads and the admin): who changed which request, and when.
@@ -134,19 +134,19 @@ export default async function ComponentsPage({ searchParams }: { searchParams: P
                 <p className="muted">{c.category}{c.location ? ` · ${c.location}` : ""}</p>
                 {c.note ? <p className="text-sm text-slate-400">{c.note}</p> : null}
                 {viewer.perms.editInventory ? (
-                  <details className="pt-1">
-                    <summary className="cursor-pointer text-sm underline">Edit</summary>
-                    <form action={saveComponent} className="mt-2 grid gap-2">
-                      <ComponentFields c={c} />
-                      <button className="btn">Save</button>
-                    </form>
-                    {viewer.perms.admin ? (
-                      <form action={deleteComponent} className="mt-2">
-                        <input type="hidden" name="id" value={c.id} />
-                        <SubmitButton className="btn-danger w-full">Delete</SubmitButton>
+                  <div className="flex items-start gap-3 pt-1">
+                    <details className="min-w-0 flex-1">
+                      <summary className="cursor-pointer text-sm underline">Edit</summary>
+                      <form action={saveComponent} className="mt-2 grid gap-2">
+                        <ComponentFields c={c} />
+                        <button className="btn">Save</button>
                       </form>
-                    ) : null}
-                  </details>
+                    </details>
+                    <form action={deleteComponent} className="shrink-0">
+                      <input type="hidden" name="id" value={c.id} />
+                      <SubmitButton className="text-sm text-rose-300 underline hover:text-rose-200" doneLabel="Deleted" confirmText={`Delete "${c.name}" and its photo from the inventory? This can't be undone.`}>Delete</SubmitButton>
+                    </form>
+                  </div>
                 ) : null}
               </div>
             </div>

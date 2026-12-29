@@ -6,6 +6,8 @@ import { fmtDate, fmtDateTime } from "@/lib/dates";
 import { sarStatusLabel, sarStatusTone, sarTeamTone } from "@/lib/sar";
 import FootageLink from "@/components/FootageLink";
 import Flash from "@/components/Flash";
+import SubmitButton from "@/components/SubmitButton";
+import { deleteSarShoot } from "@/app/actions/sar";
 import { Chip, SarTimeline, doneAt, stepsFor } from "@/components/SarBits";
 
 export const metadata = { title: "SAR report" };
@@ -13,7 +15,7 @@ export const metadata = { title: "SAR report" };
 /** The report for one SAR shoot: every detail, where the footage is, and the whole progress
  *  timeline from added to done. Opened from History on the SAR page (and from the calendar). */
 export default async function SarReportPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
-  await requireSarViewer();
+  const viewer = await requireSarViewer();
   const { id } = await params;
   const sp = await searchParams;
   const r = await db.sarShoot.findUnique({ where: { id }, include: { updates: true } });
@@ -37,7 +39,16 @@ export default async function SarReportPage({ params, searchParams }: { params: 
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href={r.status === "DONE" ? "/sar#sar-" + r.id : `/sar?open=${r.id}#sar-${r.id}`} className="text-sm text-slate-400 transition hover:text-white">← SAR shoots</Link>
-        <Link href={`/sar?edit=${r.id}#sar-form`} className="btn-secondary">Edit</Link>
+        <div className="flex gap-2">
+          <Link href={`/sar?edit=${r.id}#sar-form`} className="btn-secondary">Edit</Link>
+          {viewer.perms.manage ? (
+            <form action={deleteSarShoot}>
+              <input type="hidden" name="id" value={r.id} />
+              <input type="hidden" name="back" value="list" />
+              <SubmitButton className="btn-secondary text-rose-300 hover:text-rose-200" doneLabel="Deleted" confirmText={`Delete the SAR shoot "${r.topic}" and its whole progress history? This can't be undone.`}>Delete</SubmitButton>
+            </form>
+          ) : null}
+        </div>
       </div>
 
       <Flash ok={sp.saved ? "Shoot saved." : null} />

@@ -9,8 +9,9 @@ import { useFormStatus } from "react-dom";
  * With name/value (for example Approve and Ask for changes in one form) only the pressed one spins.
  * A button with its own server action (formAction={fn}) is told apart by that action instead,
  * because React sends its own name for such a button and won't take a name or value.
+ * With confirmText (for deletes) the browser asks "are you sure?" first, and nothing is sent on Cancel.
  */
-export default function SubmitButton({ children, className = "btn-secondary", doneLabel = "Saved", name, value, ...rest }: React.ComponentProps<"button"> & { doneLabel?: string }) {
+export default function SubmitButton({ children, className = "btn-secondary", doneLabel = "Saved", name, value, confirmText, ...rest }: React.ComponentProps<"button"> & { doneLabel?: string; confirmText?: string }) {
   const { pending, data, action } = useFormStatus();
   const own = typeof rest.formAction === "function";
   const mine = pending && (own ? action === rest.formAction : !name || data?.get(name) === value);
@@ -26,7 +27,7 @@ export default function SubmitButton({ children, className = "btn-secondary", do
     was.current = mine;
   }, [mine]);
   return (
-    <button {...rest} name={own ? undefined : name} value={own ? undefined : value} disabled={pending || rest.disabled} aria-busy={mine || undefined} className={`${className} relative`}>
+    <button {...rest} onClick={confirmText ? (e) => { if (!window.confirm(confirmText)) e.preventDefault(); else rest.onClick?.(e); } : rest.onClick} name={own ? undefined : name} value={own ? undefined : value} disabled={pending || rest.disabled} aria-busy={mine || undefined} className={`${className} relative`}>
       <span className={mine || done ? "invisible" : ""}>{children}</span>
       {mine ? (
         <span className="absolute inset-0 grid place-items-center" aria-hidden>

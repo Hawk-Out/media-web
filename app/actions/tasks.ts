@@ -34,9 +34,33 @@ async function log(taskId: string, viewer: Viewer, kind: string, extra: { note?:
   await db.taskEvent.create({ data: { taskId, kind, note: extra.note ?? null, link: extra.link ?? null, ...actorOf(viewer) } });
 }
 
-/** Team leads give tasks to members and interns (the admin to anyone), or post an open task members can pick up. */
+/** Who a viewer may give a task to: the admin to anyone approved; team leads and members to
+ *  members, associate members and interns, never to a team lead or to themselves. */
+function targetError(viewer: Viewer, person: { id: string; tag: string }) {
+  if (viewer.perms.admin) return null;
+  if (viewer.kind === "user" && person.id === viewer.user.id) return "self";
+  if (person.tag === "TEAM_LEAD") return "leadtarget";
+  return null;
+}
+
+async function emailAssignee(viewer: Viewer, person: { email: string; name: string | null }, task: { title: string; dueDate: Date | null; details: string | null }) {
+  await sendMail({
+    to: person.email,
+    subject: `New task: ${task.title}`,
+    text: [
+      `Hi ${person.name || ""},`.trim(),
+      `\n${actorOf(viewer).byName} gave you a task: ${task.title}`,
+      task.dueDate ? `Due: ${fmtDate(task.dueDate)}` : "",
+      task.details ? `\n${task.details}` : "",
+      `\nSee your tasks: ${env.appUrl}/tasks`,
+    ].filter(Boolean).join("\n"),
+  }).catch((e) => console.error("Task email failed:", e));
+}
+
+/** Team leads and members give tasks to members, associate members and interns (the admin to anyone),
+ *  or post an open task members can pick up. */
 export async function assignTask(fd: FormData) {
-  const viewer = await requireManager();
+  const viewer = await requirePerm("giveTasks");
   const assigneeId = str(fd, "assigneeId", 50);
   const title = str(fd, "title", 200);
   const details = optStr(fd, "details", 5000);
@@ -44,24 +68,62 @@ export async function assignTask(fd: FormData) {
   const open = assigneeId === "__open__";
   const assignee = open ? null : await db.user.findFirst({ where: { id: assigneeId, status: "APPROVED" } });
   if ((!open && !assignee) || !title) done("/tasks", "error=missing");
-  if (assignee && !viewer.perms.admin && assignee.tag === "TEAM_LEAD") done("/tasks", "error=leadtarget");
+  const bad = assignee ? targetError(viewer, assignee) : null;
+  if (bad) done("/tasks", `error=${bad}`);
 
   const task = await db.task.create({ data: { title, details, dueDate, assigneeId: assignee?.id ?? null, assignedBy: actorOf(viewer).byName, status: "TODO" } });
   await log(task.id, viewer, open ? "posted as open task" : "assigned");
-  if (assignee) {
-    await sendMail({
-      to: assignee.email,
-      subject: `New task: ${task.title}`,
-      text: [
-        `Hi ${assignee.name || ""},`.trim(),
-        `\n${actorOf(viewer).byName} gave you a task: ${task.title}`,
-        task.dueDate ? `Due: ${fmtDate(task.dueDate)}` : "",
-        task.details ? `\n${task.details}` : "",
-        `\nSee your tasks: ${env.appUrl}/tasks`,
-      ].filter(Boolean).join("\n"),
-    }).catch((e) => console.error("Task email failed:", e));
-  }
+  if (assignee) await emailAssignee(viewer, assignee, task);
   done("/tasks", open ? "ok=open" : "ok=assigned");
+}
+
+/**
+ * Team leads, members and the admin edit a task: title, details, due date and, until it is started,
+ * who it is for. Leads and members can't edit a task that is for a team lead or for themselves
+ * (so nobody moves their own due date). Every edit goes into the task's history.
+ */
+export async function editTask(fd: FormData) {
+  const viewer = await requirePerm("giveTasks");
+  const id = str(fd, "id", 50);
+  const task = await db.task.findUnique({ where: { id }, include: { assignee: true } });
+  if (!task) done("/tasks", "error=state");
+  if (task.assignee) {
+    const bad = targetError(viewer, task.assignee);
+    if (bad) done("/tasks", `error=${bad === "self" ? "ownedit" : "leadedit"}`);
+  }
+  const title = str(fd, "title", 200);
+  if (!title) done("/tasks", "error=missing");
+  const details = optStr(fd, "details", 5000);
+  const dueDate = parseLocalDate(str(fd, "dueDate"));
+
+  // The person can only change before work starts; after that the field isn't sent at all.
+  const raw = fd.has("assigneeId") ? str(fd, "assigneeId", 50) : null;
+  let assigneeId = task.assigneeId;
+  let newPerson: { id: string; tag: string; email: string; name: string | null } | null = null;
+  if (raw !== null && raw !== (task.assigneeId ?? "__open__")) {
+    if (task.status !== "TODO") done("/tasks", "error=locked");
+    if (raw === "__open__") assigneeId = null;
+    else {
+      newPerson = await db.user.findFirst({ where: { id: raw, status: "APPROVED" } });
+      if (!newPerson) done("/tasks", "error=missing");
+      const bad = targetError(viewer, newPerson);
+      if (bad) done("/tasks", `error=${bad}`);
+      assigneeId = newPerson.id;
+    }
+  }
+
+  const changes: string[] = [];
+  if (title !== task.title) changes.push("title");
+  if ((details ?? null) !== (task.details ?? null)) changes.push("details");
+  if ((dueDate?.getTime() ?? null) !== (task.dueDate?.getTime() ?? null)) changes.push("due date");
+  const moved = assigneeId !== task.assigneeId;
+  if (!changes.length && !moved) return refresh();
+
+  await db.task.update({ where: { id }, data: { title, details, dueDate, assigneeId } });
+  if (changes.length) await log(id, viewer, `edited the ${changes.join(", ")}`);
+  if (moved) await log(id, viewer, newPerson ? `gave it to ${newPerson.name || newPerson.email}` : "made it an open task");
+  if (newPerson) await emailAssignee(viewer, newPerson, { title, dueDate, details });
+  done("/tasks", "ok=edited");
 }
 
 /** Members (not associate members or interns) take an open task for themselves. */
@@ -144,6 +206,7 @@ export async function reviewTask(fd: FormData) {
   done("/tasks", "error=state");
 }
 
+/** Only the admin deletes tasks (any task, finished or not). */
 export async function deleteTask(fd: FormData) {
   await requireAdmin();
   await db.task.deleteMany({ where: { id: str(fd, "id", 50) } });

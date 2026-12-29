@@ -1,8 +1,8 @@
 import { db } from "@/lib/db";
 import { requireViewer } from "@/lib/auth";
 import { TASK_ORDER, TASK_STATUS, isFinished, tagLabel, taskStatusLabel, taskStatusTone } from "@/lib/labels";
-import { fmtDate } from "@/lib/dates";
-import { assignTask, deleteTask, pickUpTask, reviewTask, startTask, submitTask } from "@/app/actions/tasks";
+import { fmtDate, localDayKey } from "@/lib/dates";
+import { assignTask, deleteTask, editTask, pickUpTask, reviewTask, startTask, submitTask } from "@/app/actions/tasks";
 import Flash from "@/components/Flash";
 import type { Task, TaskEvent, User } from "@prisma/client";
 import SubmitButton from "@/components/SubmitButton";
@@ -11,7 +11,9 @@ import SubmitButton from "@/components/SubmitButton";
  * Tasks.
  * - Everyone starts and submits the tasks given to them, with a report or a link, and resubmits after feedback.
  * - Members (not associate members or interns) also see open tasks and can pick them up.
- * - Team leads and the admin give tasks, post open ones, see all tasks and review submitted work.
+ * - Team leads, members and the admin give tasks, post open ones, see all tasks and edit them.
+ *   Leads and members give and edit tasks for members, associate members and interns only.
+ * - Team leads and the admin review submitted work.
  * - Only the admin deletes.
  */
 
@@ -43,7 +45,45 @@ function History({ events }: { events: TaskEvent[] }) {
   );
 }
 
-function TaskCard({ t, mine, canReview, canDelete }: { t: Row; mine: boolean; canReview: boolean; canDelete: boolean }) {
+type Person = Pick<User, "id" | "name" | "email" | "tag">;
+
+/** Edit a task: title, details and due date; who it is for only until it is started. */
+function EditTask({ t, people }: { t: Row; people: Person[] }) {
+  const canMove = t.status === "TODO";
+  // Keep the current person in the list even if they aren't someone this viewer could pick.
+  const list = t.assignee && !people.some((p) => p.id === t.assignee!.id) ? [t.assignee, ...people] : people;
+  return (
+    <details className="mt-2">
+      <summary className="cursor-pointer text-sm text-slate-400 underline select-none hover:text-slate-200">Edit</summary>
+      <form action={editTask} className="mt-2 grid grid-cols-1 gap-2 rounded-xl border border-white/10 bg-black/20 p-3 md:grid-cols-2">
+        <input type="hidden" name="id" value={t.id} />
+        <div className="md:col-span-2">
+          <label className="label" htmlFor={`title-${t.id}`}>Task</label>
+          <input id={`title-${t.id}`} name="title" required maxLength={200} defaultValue={t.title} className="input" />
+        </div>
+        <div>
+          <label className="label" htmlFor={`for-${t.id}`}>For</label>
+          <select id={`for-${t.id}`} name="assigneeId" defaultValue={t.assigneeId ?? "__open__"} disabled={!canMove} className="input">
+            <option value="__open__">Open task (members can pick it up)</option>
+            {list.map((p) => <option key={p.id} value={p.id}>{p.name || p.email} ({tagLabel(p.tag)})</option>)}
+          </select>
+          {!canMove ? <p className="muted mt-1">The person can only change before the task is started.</p> : null}
+        </div>
+        <div>
+          <label className="label" htmlFor={`due-${t.id}`}>Due date</label>
+          <input id={`due-${t.id}`} name="dueDate" type="date" defaultValue={t.dueDate ? localDayKey(t.dueDate) : ""} className="input" />
+        </div>
+        <div className="md:col-span-2">
+          <label className="label" htmlFor={`details-${t.id}`}>Details</label>
+          <textarea id={`details-${t.id}`} name="details" rows={3} maxLength={5000} defaultValue={t.details ?? ""} className="input" />
+        </div>
+        <div><SubmitButton className="btn">Save changes</SubmitButton></div>
+      </form>
+    </details>
+  );
+}
+
+function TaskCard({ t, mine, canReview, canDelete, editPeople }: { t: Row; mine: boolean; canReview: boolean; canDelete: boolean; editPeople?: Person[] | null }) {
   const canSubmit = mine && ["TODO", "IN_PROGRESS", "CHANGES_REQUESTED"].includes(t.status);
   return (
     <li className="border-b border-white/5 py-3 last:border-0">
@@ -63,9 +103,10 @@ function TaskCard({ t, mine, canReview, canDelete }: { t: Row; mine: boolean; ca
           <form action={startTask}><input type="hidden" name="id" value={t.id} /><SubmitButton className="btn-secondary">Start</SubmitButton></form>
         ) : null}
         {canDelete ? (
-          <form action={deleteTask}><input type="hidden" name="id" value={t.id} /><SubmitButton className="btn-secondary">Delete</SubmitButton></form>
+          <form action={deleteTask}><input type="hidden" name="id" value={t.id} /><SubmitButton className="btn-secondary text-rose-300 hover:text-rose-200" doneLabel="Deleted" confirmText={`Delete the task "${t.title}"? This can't be undone.`}>Delete</SubmitButton></form>
         ) : null}
       </div>
+      {editPeople ? <EditTask t={t} people={editPeople} /> : null}
 
       {t.reviewNote && t.status === "CHANGES_REQUESTED" ? (
         <p className="mt-2 rounded-xl border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-sm whitespace-pre-wrap text-rose-100">Changes asked: {t.reviewNote}</p>
@@ -107,11 +148,16 @@ const OK: Record<string, string> = {
   submitted: "Sent for review.",
   approved: "Approved and marked completed.",
   changes: "Changes asked. They've been emailed your feedback.",
+  edited: "Task saved.",
 };
 const ERR: Record<string, string> = {
   taken: "Someone else picked that task up first.",
   missing: "Please pick a person (or Open task) and write a title.",
-  leadtarget: "Team leads give tasks to members, associate members and interns.",
+  leadtarget: "Tasks can be given to members, associate members and interns (only the admin gives tasks to team leads).",
+  self: "You can't give a task to yourself. Ask a team lead or another member.",
+  ownedit: "You can't edit a task that's given to you. Ask whoever gave it to you.",
+  leadedit: "Only the admin can edit a task that's for a team lead.",
+  locked: "The person can only change before the task is started.",
   report: "Please write a short report or add a link.",
   link: "That link doesn't look right. Please paste the full address.",
   notyours: "Only the person on the task can submit it.",
@@ -125,17 +171,26 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const me = viewer.kind === "user" ? viewer.user.id : null;
   const manage = viewer.perms.manage;
+  const give = viewer.perms.giveTasks;
   const [mine, open, all, people] = await Promise.all([
     me ? db.task.findMany({ where: { assigneeId: me }, include: { events: true } }) : Promise.resolve([]),
     viewer.perms.pickUpTasks
       ? db.task.findMany({ where: { assigneeId: null, status: "TODO" }, include: { events: true }, orderBy: [{ dueDate: "asc" }, { createdAt: "desc" }] })
       : Promise.resolve([]),
-    manage ? db.task.findMany({ include: { assignee: true, events: true }, take: 300, orderBy: { createdAt: "desc" } }) : Promise.resolve([]),
-    manage
-      ? db.user.findMany({ where: { status: "APPROVED", ...(viewer.perms.admin ? {} : { tag: { in: ["MEMBER", "ASSOCIATE_MEMBER", "INTERN"] } }) }, orderBy: [{ tag: "asc" }, { name: "asc" }] })
+    give ? db.task.findMany({ include: { assignee: true, events: true }, take: 300, orderBy: { createdAt: "desc" } }) : Promise.resolve([]),
+    // Who this viewer may give tasks to: the admin anyone; leads and members the members,
+    // associate members and interns, but not themselves.
+    give
+      ? db.user.findMany({
+          where: { status: "APPROVED", ...(viewer.perms.admin ? {} : { tag: { in: ["MEMBER", "ASSOCIATE_MEMBER", "INTERN"] }, ...(me ? { NOT: { id: me } } : {}) }) },
+          select: { id: true, name: true, email: true, tag: true },
+          orderBy: [{ tag: "asc" }, { name: "asc" }],
+        })
       : Promise.resolve([]),
   ]);
-  const queue = (all as Row[]).filter((t) => t.status === "SUBMITTED_FOR_REVIEW" && t.assigneeId !== me);
+  // Who may edit a task (the server checks the same): the admin any; leads and members not one for a team lead or for themselves.
+  const editFor = (t: Row) => (give && (viewer.perms.admin || (t.assignee?.tag !== "TEAM_LEAD" && t.assigneeId !== me)) ? people : null);
+  const queue = manage ? (all as Row[]).filter((t) => t.status === "SUBMITTED_FOR_REVIEW" && t.assigneeId !== me) : [];
   const rest = (all as Row[]).filter((t) => !queue.includes(t)).sort(byOrder);
   const error = sp.error ? ERR[sp.error] ?? "That didn't work." : null;
 
@@ -150,7 +205,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
       {manage ? (
         <section className="card border-amber-400/25!">
           <h2 className="h2 mb-1 flex items-center gap-2">Waiting for review {queue.length ? <span className="rounded-full bg-amber-500/25 px-2 text-sm text-amber-100">{queue.length}</span> : null}</h2>
-          {queue.length ? <ul>{queue.map((t) => <TaskCard key={t.id} t={t} mine={false} canReview canDelete={viewer.perms.admin} />)}</ul>
+          {queue.length ? <ul>{queue.map((t) => <TaskCard key={t.id} t={t} mine={false} canReview canDelete={viewer.perms.admin} editPeople={editFor(t)} />)}</ul>
             : <p className="muted">Nothing to review right now.</p>}
         </section>
       ) : null}
@@ -184,7 +239,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
         </section>
       ) : null}
 
-      {manage ? (
+      {give ? (
         <>
           <section className="card">
             <h2 className="h2 mb-3">Give a task</h2>
@@ -214,8 +269,8 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
           </section>
           <section className="card">
             <h2 className="h2 mb-1">All tasks</h2>
-            {rest.length ? <ul>{rest.map((t) => <TaskCard key={t.id} t={t} mine={t.assigneeId === me && me !== null} canReview={false} canDelete={viewer.perms.admin} />)}</ul> : <p className="muted">No other tasks.</p>}
-            <p className="muted mt-2">Statuses: {TASK_STATUS.filter((s) => s.value !== "DONE").map((s) => s.label).join(", ")}. Only the admin can delete tasks.</p>
+            {rest.length ? <ul>{rest.map((t) => <TaskCard key={t.id} t={t} mine={t.assigneeId === me && me !== null} canReview={false} canDelete={viewer.perms.admin} editPeople={editFor(t)} />)}</ul> : <p className="muted">No other tasks.</p>}
+            <p className="muted mt-2">Statuses: {TASK_STATUS.filter((s) => s.value !== "DONE").map((s) => s.label).join(", ")}. {manage ? "" : "Team leads review submitted work. "}Only the admin can delete tasks.</p>
           </section>
         </>
       ) : null}

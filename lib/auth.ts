@@ -26,9 +26,13 @@ export type Perms = {
   manage: boolean;
   /** Post and edit tests and shoots: team leads, members and the admin (not associate members or interns). */
   postEvents: boolean;
+  /** Give tasks and edit them: team leads, members and the admin. Leads and members give them to
+   *  members, associate members and interns (not to team leads, not to themselves); the admin to anyone.
+   *  Reviewing work stays with team leads and the admin; only the admin deletes tasks. */
+  giveTasks: boolean;
   /** Give ratings: team leads only. Not members, interns or the admin account. */
   rate: boolean;
-  /** Add and edit inventory items (not associate members or interns). */
+  /** Add, edit and delete inventory items (not associate members or interns). */
   editInventory: boolean;
   /** Ask for gear: everyone approved. */
   requestGear: boolean;
@@ -63,6 +67,7 @@ export function permsFor(role: Role): Perms {
     manage,
     rate: lead,
     postEvents: manage || member,
+    giveTasks: manage || member,
     editInventory: manage || member,
     requestGear: true,
     pickUpTasks: lead || member,

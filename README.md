@@ -141,11 +141,14 @@ then run `prisma/upgrade-v4-data.sql`). Going from v3 straight to v5 is the same
 | Can… | Admin | Team lead | Member | Intern |
 | --- | --- | --- | --- | --- |
 | Approve or reject sign-ups, pick and change roles, make a team lead, turn accounts off | ✓ | | | |
-| Delete anything (events, tasks, inventory, requests, complaints) | ✓ | | | |
+| Delete events, tasks, requests, complaints | ✓ | | | |
+| Delete SAR shoots (in progress or done) | ✓ | ✓ | | |
+| Delete inventory items (their photo goes too) | ✓ | ✓ | ✓ | |
 | Promote Intern → Member | ✓ | ✓ | | |
 | Post and edit tests and shoots (Members since v10) | ✓ | ✓ | ✓ | |
 | Mark and fix attendance | ✓ | ✓ | | |
-| Give tasks, post open tasks, see all tasks, review submitted work | ✓ | ✓ | | |
+| Give, post and edit tasks, see all tasks (leads and members: for members, associate members and interns, not themselves) | ✓ | ✓ | ✓ | |
+| Review submitted work | ✓ | ✓ | | |
 | Rate members and interns who came | | ✓ | | |
 | Approve or reject gear requests, mark bought, add to inventory, see purchase history | ✓ | ✓ | | |
 | Read complaints and resolve or reopen them (nobody sees the sender) | ✓ | ✓ | | |
