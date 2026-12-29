@@ -111,6 +111,7 @@ export default async function SarPage({ searchParams }: { searchParams: Promise<
     return `/sar${str ? `?${str}` : ""}`;
   };
   const saved = all.filter((r) => r.footage).length;
+  const exportQuery = (() => { const p = new URLSearchParams(); if (team) p.set("team", team); if (status) p.set("status", status); const q = p.toString(); return q ? `?${q}` : ""; })();
 
   return (
     <div className="space-y-6">
@@ -120,7 +121,10 @@ export default async function SarPage({ searchParams }: { searchParams: Promise<
           <p className="muted mt-1 max-w-xl">System Analysis and Review videos for the rover. Track each test we film, which sub-team it covers, who&apos;s on it and where the footage is saved.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <a href="/export/sar" className="btn-secondary" download>Download Excel</a>
+          <a href={`/export/sar${exportQuery}`} className="btn-secondary" download title={team || status ? "Downloads the shoots that match the filters below" : "Downloads every shoot"}>
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14" /></svg>
+            {team || status ? "Download filtered (Excel)" : "Download Excel"}
+          </a>
           <Link href="/sar?add=1#sar-form" className="btn">Add a shoot</Link>
         </div>
       </div>
