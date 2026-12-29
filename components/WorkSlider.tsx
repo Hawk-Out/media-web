@@ -246,7 +246,8 @@ export default function WorkSlider({ items }: { items: WorkItem[] }) {
 
   return (
     <div ref={outerRef} id="work" className="relative left-1/2 w-screen -translate-x-1/2 scroll-mt-0" style={height ? { height } : undefined}>
-      <div className="flex flex-col justify-center overflow-hidden py-16 md:sticky md:top-0 md:h-screen md:py-0">
+      {/* `relative` keeps the big outline text below clipped on phones too (md:sticky does it on desktop). */}
+      <div className="relative flex flex-col justify-center overflow-hidden py-16 md:sticky md:top-0 md:h-screen md:py-0">
         {/* Colour behind the cards: plain gradients, no blur filter. */}
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-[1] bg-[radial-gradient(32rem_24rem_at_12%_30%,rgb(247_148_29/0.28),transparent_70%),radial-gradient(36rem_28rem_at_88%_75%,rgb(194_65_127/0.22),transparent_70%)]">
           <div ref={backdropRef} className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center font-display text-[22vw] leading-none font-bold whitespace-nowrap text-transparent [-webkit-text-stroke:2px_rgb(247_148_29/0.18)] will-change-transform">
