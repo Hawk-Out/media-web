@@ -60,7 +60,7 @@ export default function MonthCalendar({ year, month, events, sar = [], todayKey 
       </div>
       <div className="grid grid-cols-7 gap-px rounded-xl border border-white/10 bg-white/10 text-xs">
         {WEEKDAYS.map((d, i) => (
-          <div key={d} className={`bg-[#141416] px-2 py-1.5 text-[11px] font-medium tracking-wide text-slate-400 uppercase ${i === 0 ? "rounded-tl-xl" : i === 6 ? "rounded-tr-xl" : ""}`}>{d}</div>
+          <div key={d} className={`bg-(--surface-cell) px-2 py-1.5 text-[11px] font-medium tracking-wide text-slate-400 uppercase ${i === 0 ? "rounded-tl-xl" : i === 6 ? "rounded-tr-xl" : ""}`}>{d}</div>
         ))}
         {cells.map(({ key, day, inMonth }, i) => {
           const list = byDay.get(key) ?? [];
@@ -68,7 +68,7 @@ export default function MonthCalendar({ year, month, events, sar = [], todayKey 
           const isToday = key === todayKey;
           // Days of the months before and after are dimmed, but their tests and shoots still show.
           return (
-            <div key={key} className={`min-h-24 p-1.5 transition-colors duration-200 hover:bg-[#1c1c1f] ${isToday ? "bg-[#22170f] ring-2 ring-inset ring-mars-400/70" : inMonth ? "bg-[#141416]" : "bg-[#0f0f11]"} ${corner(i)}`}>
+            <div key={key} className={`min-h-24 p-1.5 transition-colors duration-200 hover:bg-(--surface-hover) ${isToday ? "bg-(--today) ring-2 ring-inset ring-mars-400/70" : inMonth ? "bg-(--surface-cell)" : "bg-(--surface-off)"} ${corner(i)}`}>
               <div className={`mb-1.5 ${isToday ? "font-semibold text-mars-300" : inMonth ? "text-slate-500" : "text-slate-600"}`}>
                 {inMonth || day !== 1 ? day : new Intl.DateTimeFormat("en-BD", { month: "short", timeZone: "UTC" }).format(new Date(`${key}T00:00:00Z`)) + " 1"}
               </div>
@@ -100,7 +100,7 @@ function EventChip({ e, alignRight }: { e: Event; alignRight: boolean }) {
       {/* Hover card */}
       <span
         role="tooltip"
-        className={`pointer-events-none absolute bottom-[calc(100%+8px)] z-30 w-56 max-sm:hidden translate-y-1 scale-[0.98] rounded-xl border border-white/15 bg-[#17171a] p-3 text-left text-xs font-normal leading-snug text-slate-200 opacity-0 shadow-[0_18px_40px_-12px_rgb(0_0_0/0.8)] transition-[opacity,translate,scale] duration-200 ease-out group-hover/chip:translate-y-0 group-hover/chip:scale-100 group-hover/chip:opacity-100 group-hover/chip:delay-100 group-focus-visible/chip:translate-y-0 group-focus-visible/chip:scale-100 group-focus-visible/chip:opacity-100 ${alignRight ? "right-0 origin-bottom-right" : "left-0 origin-bottom-left"}`}
+        className={`pointer-events-none absolute bottom-[calc(100%+8px)] z-30 w-56 max-sm:hidden translate-y-1 scale-[0.98] rounded-xl border border-white/15 bg-(--surface-pop) p-3 text-left text-xs font-normal leading-snug text-slate-200 opacity-0 shadow-[0_18px_40px_-12px_rgb(0_0_0/0.8)] transition-[opacity,translate,scale] duration-200 ease-out group-hover/chip:translate-y-0 group-hover/chip:scale-100 group-hover/chip:opacity-100 group-hover/chip:delay-100 group-focus-visible/chip:translate-y-0 group-focus-visible/chip:scale-100 group-focus-visible/chip:opacity-100 ${alignRight ? "right-0 origin-bottom-right" : "left-0 origin-bottom-left"}`}
       >
         <span className={`mb-1 flex items-center gap-1.5 text-[10px] font-semibold tracking-widest uppercase ${style.text}`}>
           <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />{kind}
@@ -135,7 +135,7 @@ function SarChip({ r, alignRight }: { r: SarShoot; alignRight: boolean }) {
       <span className="truncate">SAR</span>
       <span
         role="tooltip"
-        className={`pointer-events-none absolute bottom-[calc(100%+8px)] z-30 w-56 max-sm:hidden translate-y-1 scale-[0.98] rounded-xl border border-white/15 bg-[#17171a] p-3 text-left text-xs leading-snug font-normal text-slate-200 opacity-0 shadow-[0_18px_40px_-12px_rgb(0_0_0/0.8)] transition-[opacity,translate,scale] duration-200 ease-out group-hover/chip:translate-y-0 group-hover/chip:scale-100 group-hover/chip:opacity-100 group-hover/chip:delay-100 group-focus-visible/chip:translate-y-0 group-focus-visible/chip:scale-100 group-focus-visible/chip:opacity-100 ${alignRight ? "right-0 origin-bottom-right" : "left-0 origin-bottom-left"}`}
+        className={`pointer-events-none absolute bottom-[calc(100%+8px)] z-30 w-56 max-sm:hidden translate-y-1 scale-[0.98] rounded-xl border border-white/15 bg-(--surface-pop) p-3 text-left text-xs leading-snug font-normal text-slate-200 opacity-0 shadow-[0_18px_40px_-12px_rgb(0_0_0/0.8)] transition-[opacity,translate,scale] duration-200 ease-out group-hover/chip:translate-y-0 group-hover/chip:scale-100 group-hover/chip:opacity-100 group-hover/chip:delay-100 group-focus-visible/chip:translate-y-0 group-focus-visible/chip:scale-100 group-focus-visible/chip:opacity-100 ${alignRight ? "right-0 origin-bottom-right" : "left-0 origin-bottom-left"}`}
       >
         <span className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold tracking-widest text-violet-300 uppercase">
           <span className="h-1.5 w-1.5 rounded-full bg-violet-400" />SAR · {r.subTeam}

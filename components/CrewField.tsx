@@ -120,11 +120,11 @@ export default function CrewField({ id, defaultValue, groups }: { id: string; de
       </div>
 
       {open ? (
-        <div className="absolute inset-x-0 top-full z-30 mt-1.5 overflow-hidden rounded-xl border border-white/10 bg-[#18151b] shadow-[0_16px_40px_-12px_rgb(0_0_0/0.8)]">
+        <div className="absolute inset-x-0 top-full z-30 mt-1.5 overflow-hidden rounded-xl border border-white/10 bg-(--surface-pop) shadow-[0_16px_40px_-12px_rgb(0_0_0/0.8)]">
           <div ref={list} id={listId} role="listbox" aria-multiselectable="true" aria-label="Team" className="max-h-72 overflow-y-auto overscroll-contain py-1">
             {shown.map((g) => (
               <div key={g.label} role="group" aria-label={g.label}>
-                <p className="sticky top-0 z-10 bg-[#18151b] px-3 pt-2 pb-1 text-[11px] font-semibold tracking-wide text-slate-500 uppercase">{g.label} <span className="text-slate-600">{g.names.length}</span></p>
+                <p className="sticky top-0 z-10 bg-(--surface-pop) px-3 pt-2 pb-1 text-[11px] font-semibold tracking-wide text-slate-500 uppercase">{g.label} <span className="text-slate-600">{g.names.length}</span></p>
                 {g.names.map((name) => {
                   i += 1;
                   const n = i, on = picked(name);

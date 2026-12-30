@@ -112,7 +112,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         </section>
 
         {/* Stays in view while you scroll the form (above the dock on phones). */}
-        <div className="sticky bottom-[88px] z-20 flex flex-wrap items-center justify-end gap-3 self-end rounded-2xl border border-white/10 bg-[#141115]/95 px-4 py-3 shadow-[0_-10px_30px_-12px_rgb(0_0_0/0.8)] lg:bottom-4 lg:col-span-2">
+        <div className="sticky bottom-[88px] z-20 flex flex-wrap items-center justify-end gap-3 self-end rounded-2xl border border-white/10 bg-(--surface)/95 px-4 py-3 shadow-[0_-10px_30px_-12px_rgb(0_0_0/0.8)] lg:bottom-4 lg:col-span-2">
           <span className="muted mr-auto">Saves your name, bio, phone, skills and links, and your new picture if you chose one.</span>
           <SubmitButton name="intent" value="profile" className="btn px-6 py-2.5" doneLabel="Saved">Save profile</SubmitButton>
         </div>

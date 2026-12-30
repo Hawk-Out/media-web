@@ -80,10 +80,7 @@ export default async function WelcomePage() {
             <Logo className="h-10 w-10" />
             <span className="leading-tight">{brand.short}<span className="block text-[10px] font-medium tracking-[0.25em] text-mars-400 uppercase">{brand.unit}</span></span>
           </Link>
-          <div className="flex items-center gap-3">
-            <Link href="/admin-login" className="hidden text-sm text-slate-300 transition hover:text-white sm:inline">Admin</Link>
-            <FancyLink href="/login" label="Sign in" hoverLabel="Let's go" />
-          </div>
+          <FancyLink href="/login" label="Sign in" hoverLabel="Let's go" />
         </header>
       ) : null}
 
@@ -98,11 +95,12 @@ export default async function WelcomePage() {
             REC · {brand.team} · {brand.unit}
           </p>
           <h1 className="animate-float-in font-display text-5xl leading-[1.02] font-bold tracking-tight text-white [text-shadow:0_4px_30px_rgb(0_0_0/0.5)] sm:text-6xl lg:text-7xl" style={{ animationDelay: "200ms" }}>
-            Every shoot. Every test.{" "}
-            <span className="gradient-text animate-shimmer [text-shadow:none]">One mission control.</span>
+            Robotics,{" "}
+            <span className="gradient-text animate-shimmer [text-shadow:none]">out in the open.</span>
           </h1>
           <p className="animate-float-in mt-6 max-w-md text-lg text-slate-200" style={{ animationDelay: "350ms" }}>
-            The private hub for the {brand.short} media crew. Plan shoots around rover tests, track who showed up, hand out edits and keep the gear shelf in order.
+            We take you inside the {brand.team}: the builds, the tests, the wins and the fails. From rover competitions to workshops
+            and tech fairs, we share real robotics with everyone, to grow Bangladesh&apos;s robotics community.
           </p>
           <div className="animate-float-in mt-8 flex flex-wrap gap-3" style={{ animationDelay: "500ms" }}>
             <Link href={primary.href} className="btn px-6 py-3 text-base">

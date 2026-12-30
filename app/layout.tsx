@@ -8,6 +8,7 @@ import AppFrame from "@/components/AppFrame";
 import { db } from "@/lib/db";
 import type { Viewer } from "@/lib/auth";
 import { INTRO_BOOT } from "@/lib/intro";
+import { THEME_BOOT } from "@/lib/theme";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const grotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-grotesk", display: "swap" });
@@ -37,10 +38,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // The dock is for approved people (and SAR guests, who only get the SAR link). Which pages show it is decided in AppFrame.
   const showNav = viewer && (viewer.kind !== "user" || viewer.user.status === "APPROVED");
   return (
-    // The intro script adds classes to <html> before React loads, hence suppressHydrationWarning.
+    // The intro and theme scripts change <html> before React loads, hence suppressHydrationWarning.
     <html lang="en" className={`${inter.variable} ${grotesk.variable} ${bangla.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: INTRO_BOOT }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
       </head>
       <body className="min-h-screen font-sans text-slate-100 antialiased">
         <AppFrame nav={showNav ? <Nav viewer={viewer} badges={await dockBadges(viewer)} /> : null}>{children}</AppFrame>

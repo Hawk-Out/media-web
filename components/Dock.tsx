@@ -90,10 +90,10 @@ export default function Dock({ links }: { links: DockLink[] }) {
                 className={`umrt-dock-btn group ${pressed === l.href ? "is-pressed" : ""}`}
               >
                 <svg viewBox="0 0 24 24" className="h-[19px] w-[19px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{ICONS[l.icon]}</svg>
-                {l.badge ? <span className="absolute -top-0.5 -right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-mars-500 px-1 text-[10px] font-bold text-slate-950">{l.badge > 9 ? "9+" : l.badge}</span> : null}
+                {l.badge ? <span className="absolute -top-0.5 -right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-mars-500 px-1 text-[10px] font-bold text-[#0b0b0d]">{l.badge > 9 ? "9+" : l.badge}</span> : null}
                 <span role="tooltip" className="umrt-tip">
                   {l.label}
-                  <kbd className="ml-2 hidden rounded bg-white/10 px-1 text-[10px] text-slate-300 lg:inline">Alt {i + 1}</kbd>
+                  <kbd className="ml-2 hidden rounded bg-[rgb(255_255_255/0.1)] px-1 text-[10px] text-[#cbd5e1] lg:inline">Alt {i + 1}</kbd>
                 </span>
               </Link>
             );

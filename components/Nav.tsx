@@ -4,6 +4,7 @@ import Logo from "@/components/Logo";
 import { demoMode } from "@/lib/demo";
 import type { Viewer } from "@/lib/auth";
 import UserMenu from "@/components/UserMenu";
+import { ThemeButton } from "@/components/ThemeToggle";
 import Dock, { type DockLink } from "@/components/Dock";
 
 /** The signed-in frame: the dock (left on big screens, bottom on phones) and a slim header with the badge and your account. */
@@ -35,6 +36,7 @@ export default function Nav({ viewer, badges = {} }: { viewer: Viewer; badges?: 
         </Link>
         <div className="ml-auto flex items-center gap-3 text-sm">
           {demoMode() ? <span className="rounded-full border border-sky-400/40 bg-sky-500/15 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-sky-200 uppercase" title="Demo mode: sample data, nothing is saved to your database">Demo</span> : null}
+          <ThemeButton />
           <UserMenu
             name={viewer.name}
             email={user?.email ?? null}

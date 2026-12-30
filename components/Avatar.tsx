@@ -19,7 +19,7 @@ export default function Avatar({ name, src, className = "h-10 w-10", textClass =
     return <img src={src} alt="" className={`shrink-0 rounded-full object-cover ring-1 ring-white/15 ${className}`} />;
   }
   return (
-    <span aria-hidden className={`grid shrink-0 place-items-center rounded-full bg-gradient-to-br from-mars-400 to-mars-600 font-display font-bold text-slate-950 ring-1 ring-white/15 ${className} ${textClass}`}>
+    <span aria-hidden className={`grid shrink-0 place-items-center rounded-full bg-gradient-to-br from-mars-400 to-mars-600 font-display font-bold text-[#0b0b0d] ring-1 ring-white/15 ${className} ${textClass}`}>
       {initials}
     </span>
   );

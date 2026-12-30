@@ -14,7 +14,8 @@ export default function AppFrame({ nav, children }: { nav: React.ReactNode; chil
   const auth = AUTH_PATHS.some((p) => path === p || path.startsWith(p + "/"));
   if (nav && !auth && path !== "/welcome") {
     return (
-      <div className="lg:pl-[88px]">
+      // `app-shell` scopes light mode (app/globals.css): the landing and sign-in pages stay dark.
+      <div className="app-shell lg:pl-[88px]">
         {nav}
         <main className="mx-auto max-w-6xl px-4 pt-4 pb-[110px] sm:px-6 lg:pb-10">{children}</main>
       </div>
