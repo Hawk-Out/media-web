@@ -95,8 +95,8 @@ export default async function WelcomePage() {
             REC · {brand.team} · {brand.unit}
           </p>
           <h1 className="animate-float-in font-display text-5xl leading-[1.02] font-bold tracking-tight text-white [text-shadow:0_4px_30px_rgb(0_0_0/0.5)] sm:text-6xl lg:text-7xl" style={{ animationDelay: "200ms" }}>
-            Robotics,{" "}
-            <span className="gradient-text animate-shimmer [text-shadow:none]">out in the open.</span>
+            Every shoot. Every test.{" "}
+            <span className="gradient-text animate-shimmer [text-shadow:none]">One mission control.</span>
           </h1>
           <p className="animate-float-in mt-6 max-w-md text-lg text-slate-200" style={{ animationDelay: "350ms" }}>
             We take you inside the {brand.team}: the builds, the tests, the wins and the fails. From rover competitions to workshops
