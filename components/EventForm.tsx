@@ -51,7 +51,7 @@ export default function EventForm({ event }: { event?: Event }) {
       </div>
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" name="notify" defaultChecked={!event} />
-        Email all approved members about this {event ? "change" : "event"}
+        Notify everyone (email and the bell) about this {event ? "change" : "event"}
       </label>
       <button className="btn">{event ? "Save changes" : "Post event"}</button>
     </form>

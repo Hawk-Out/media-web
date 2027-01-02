@@ -6,7 +6,6 @@ import type { MemberTag } from "@prisma/client";
 import { logout } from "@/app/actions/auth";
 import Avatar from "@/components/Avatar";
 import RoleChip from "@/components/RoleChip";
-import { ThemePicker } from "@/components/ThemeToggle";
 
 /** The avatar and role chip in the top bar. A click opens Profile, Password and Sign out. */
 export default function UserMenu({ name, email, avatarUrl, role, isUser }: {
@@ -56,9 +55,6 @@ export default function UserMenu({ name, email, avatarUrl, role, isUser }: {
             <p className="truncate text-sm font-semibold text-white">{name}</p>
             {email ? <p className="truncate text-xs text-slate-400">{email}</p> : null}
           </div>
-        </div>
-        <div className="border-b border-white/10 py-1">
-          <ThemePicker />
         </div>
         <div className="py-1 text-sm">
           {isUser ? (

@@ -6,6 +6,7 @@ import type { MemberTag } from "@prisma/client";
 import { db } from "@/lib/db";
 import { actorOf, requireAdmin, requireManager } from "@/lib/auth";
 import { sendMail } from "@/lib/mail";
+import { notify } from "@/lib/notify";
 import { env } from "@/lib/env";
 import { oneOf, str } from "@/lib/validate";
 import { NEXT_TAG, roleLabel } from "@/lib/labels";
@@ -30,6 +31,9 @@ async function logRole(userId: string, fromTag: MemberTag | null, toTag: MemberT
   await db.roleChange.create({ data: { userId, fromTag, toTag, byName: actor.byName, byRole: actor.byRole } });
 }
 
+const tellRole = (userId: string, tag: MemberTag, byName: string) =>
+  notify([userId], { kind: "people", title: `Your role is now ${roleLabel(tag)}`, body: `Changed by ${byName}`, href: "/profile" });
+
 export async function approveUser(fd: FormData) {
   const actor = actorOf(await requireAdmin());
   const id = str(fd, "id", 50);
@@ -40,6 +44,7 @@ export async function approveUser(fd: FormData) {
   if (!user.emailVerifiedAt) back("error=unverified");
   await db.user.update({ where: { id }, data: { status: "APPROVED", tag } });
   await logRole(id, null, tag, actor);
+  await notify([id], { kind: "people", title: `You're in! Your role is ${roleLabel(tag)}`, body: "Set up your profile so the team knows what you do.", href: "/profile" });
   await sendMail({
     to: user.email,
     subject: `You're approved as ${roleLabel(tag)}`,
@@ -96,6 +101,7 @@ export async function setRole(fd: FormData) {
   if (user.tag === tag) return;
   await db.user.update({ where: { id }, data: { tag } });
   await logRole(id, user.tag, tag, actor);
+  await tellRole(id, tag, actor.byName);
   saved();
 }
 
@@ -110,6 +116,7 @@ export async function promoteOneStep(fd: FormData) {
   const { count } = await db.user.updateMany({ where: { id, tag: user.tag, status: "APPROVED" }, data: { tag: next } });
   if (count === 0) back("error=notpromotable");
   await logRole(id, user.tag, next, actor);
+  await tellRole(id, next, actor.byName);
   saved();
 }
 

@@ -31,6 +31,14 @@ Don't turn it on for the real, deployed site.
 To see the intro again, open the site in a new tab or private window (it plays once per browser
 session), or run `sessionStorage.clear()` in the browser console and reload.
 
+## Notifications and the theme button
+
+- **Bell in the top bar** with an unread count. It checks for new ones about once a minute while the tab is in use. Click one to open it and mark it read, or use "Mark all as read". Kept for 60 days. Code: `lib/notify.ts`, `components/NotificationBell.tsx`, `app/notifications/route.ts`.
+- **Who hears about what:** everyone: new or changed tests and shoots (when "Notify everyone" is ticked). The person concerned: tasks given, edited, moved, approved or sent back; gear requests approved, rejected or bought; ratings; role changes. Team leads and the admin: submitted work, gear requests, SAR shoots and their status. The admin: sign-ups waiting for approval. People who can pick up tasks: new open tasks. Nobody is notified about their own action. SAR guests have no bell.
+- **Complaints never notify,** because a notification would save the exact time and complaints are anonymous. The dock badge counts them.
+- **Database:** a new Notification table. Run `npx prisma db push` once. Until then the site works and the bell stays empty.
+- **Light / dark** is now only the round button in the top bar (the Device / Light / Dark choice in the account menu is gone). The new theme opens as a circle from the button. Until someone clicks it, the page follows their device.
+
 ## What changed in v10
 
 v10 is built on v8 (the v9 Mars landing page is not included; umrt-media-v9.zip is still there if you want it back).

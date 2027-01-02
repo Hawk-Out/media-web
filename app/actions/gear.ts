@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import type { GearStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { actorOf, requireAdmin, requireManager, requirePerm, type Viewer } from "@/lib/auth";
+import { notify } from "@/lib/notify";
 import { COMPONENT_CATEGORIES } from "@/lib/labels";
 import { oneOf, optStr, safeUrl, str } from "@/lib/validate";
 
@@ -33,6 +34,9 @@ async function move(id: string, from: GearStatus[], to: GearStatus, viewer: View
   const { count } = await db.gearRequest.updateMany({ where: { id, status: req.status }, data: { status: to, ...extra } });
   if (!count) back("gearError=state");
   await db.gearRequestEvent.create({ data: { requestId: id, fromStatus: req.status, toStatus: to, note, ...actorOf(viewer) } });
+  const verb = to === "PURCHASED" ? "Bought" : to === "REJECTED" ? "Not approved" : from.includes("PURCHASED") ? "Marked not bought" : "Approved";
+  const asker = req.requestedById ?? (req.requestedByName === "Admin" ? "admin" : null);
+  await notify([asker], { kind: "gear", title: `${verb}: ${req.itemName}`, body: note, href: "/components#requests" }, viewer);
   return req;
 }
 
@@ -57,6 +61,7 @@ export async function requestGear(fd: FormData) {
     },
   });
   await db.gearRequestEvent.create({ data: { requestId: req.id, fromStatus: null, toStatus: "PENDING", note: null, byName, byRole } });
+  await notify("managers", { kind: "gear", title: `${byName} asked for ${itemName}${quantity > 1 ? ` × ${quantity}` : ""}`, body: reason, href: "/components#requests" }, viewer);
   back("gearOk=requested");
 }
 

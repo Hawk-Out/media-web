@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { env, adminPasswordHash, emailDomainAllowed } from "@/lib/env";
 import { sendMail } from "@/lib/mail";
 import { endSession, getViewer, guestSubject, startSession } from "@/lib/auth";
+import { notify } from "@/lib/notify";
 import { isEmail, passwordProblem, str } from "@/lib/validate";
 import { DEMO_ACCOUNTS, DEMO_DOMAIN, DEMO_GUEST_USERNAME, DEMO_PASSWORD, demoMode } from "@/lib/demo";
 
@@ -58,6 +59,10 @@ async function sendCode(email: string, purpose: "signup" | "reset"): Promise<str
   }
   return code;
 }
+
+/** Someone verified their email: the admin can approve them now. */
+const tellAdmin = (user: { name: string | null; email: string }) =>
+  notify("admin", { kind: "people", title: `${user.name || user.email} is waiting for approval`, body: user.email, href: "/members?tab=people" });
 
 /** Checks a code. Returns null when it's right, or the error key. */
 async function checkCode(email: string, code: string): Promise<string | null> {
@@ -122,6 +127,7 @@ export async function verifySignup(fd: FormData) {
   const bad = await checkCode(email, code);
   if (bad) go("/signup", { step: "code", email, error: bad });
   await db.user.update({ where: { id: user.id }, data: { emailVerifiedAt: new Date() } });
+  if (!user.emailVerifiedAt && user.status === "PENDING") await tellAdmin(user);
   await startSession(user.id);
   redirect("/pending");
 }
@@ -195,6 +201,7 @@ export async function resetPassword(fd: FormData) {
     where: { id: user.id },
     data: { passwordHash: await bcrypt.hash(password, 12), ...(user.emailVerifiedAt ? {} : { emailVerifiedAt: new Date() }) },
   });
+  if (!user.emailVerifiedAt && user.status === "PENDING") await tellAdmin(user);
   go("/login", { email, reset: "1" });
 }
 

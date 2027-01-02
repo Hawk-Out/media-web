@@ -18,7 +18,7 @@ type Row = Record<string, unknown> & { id: string };
 type Where = Record<string, unknown>;
 type Dir = "asc" | "desc";
 
-const MODELS = ["user", "loginCode", "event", "attendance", "rating", "component", "neededItem", "complaint", "complaintEvent", "task", "taskEvent", "gearRequest", "gearRequestEvent", "roleChange", "sarShoot", "sarUpdate", "sarGuest"] as const;
+const MODELS = ["user", "loginCode", "event", "attendance", "rating", "component", "neededItem", "complaint", "complaintEvent", "task", "taskEvent", "gearRequest", "gearRequestEvent", "roleChange", "sarShoot", "sarUpdate", "sarGuest", "notification"] as const;
 type Model = (typeof MODELS)[number];
 
 // Relations: name → [target model, "one" | "many", field on this row, field on the target row].
@@ -66,6 +66,7 @@ const DEFAULTS: Record<Model, () => Record<string, unknown>> = {
   roleChange: () => ({ fromTag: null, createdAt: new Date() }),
   sarShoot: () => ({ place: null, crew: null, status: "PLANNED", footage: null, notes: null, updatedByName: null, createdAt: new Date(), updatedAt: new Date() }),
   sarUpdate: () => ({ fromStatus: null, note: null, createdAt: new Date() }),
+  notification: () => ({ body: null, readAt: null, createdAt: new Date() }),
   sarGuest: () => ({ active: true, sessionVersion: 0, createdAt: new Date() }),
 };
 const HAS_UPDATED_AT: Model[] = ["attendance", "rating", "sarShoot"];
@@ -238,6 +239,10 @@ function createDemoDb() {
     count: async (args?: Record<string, unknown>) => store[model].filter((r) => matches(r, args?.where as Where | undefined)).length,
     create: async (args: { data: Record<string, unknown>; include?: Record<string, unknown> }) =>
       shape(model, insert(model, args.data), args.include),
+    createMany: async (args: { data: Record<string, unknown>[] }) => {
+      args.data.forEach((d) => insert(model, d));
+      return { count: args.data.length };
+    },
     update: async (args: { where: Where; data: Record<string, unknown>; include?: Record<string, unknown> }) => {
       const row = store[model].find((r) => matches(r, args.where));
       if (!row) throw new Error(`Demo database: no ${model} to update`);
@@ -436,6 +441,18 @@ function seed(): Store {
   add("sarShoot", { date: jan(6, "10:00"), subTeam: "Autonomous", topic: "Waypoint navigation run, drone + ground camera", place: "UIU field", crew: "Rafi Ahmed, Nadia Islam", status: "PLANNED", notes: "Bring both SD cards and the ND filter.", createdByName: "Rafi Ahmed", createdAt: daysAgo(2) });
   add("sarShoot", { date: jan(9, "14:30"), subTeam: "Arm", topic: "Pick-and-place close-ups", place: "Rover lab", crew: "Tanvir Hasan", status: "PLANNED", footage: "https://drive.google.com/", createdByName: "Tanvir Hasan", createdAt: daysAgo(1) });
   add("sarShoot", { date: jan(13, "09:00"), subTeam: "Science", topic: "Soil sample interview with the science lead", place: "Rover lab", crew: "Fahim Chowdhury, Ayesha Rahman", status: "PLANNED", createdByName: "Rafi Ahmed", createdAt: daysAgo(1) });
+
+  // ---- Notifications (the bell) ----
+  const note = (recipient: string, kind: string, title: string, href: string, days: number, body: string | null = null, read = false) =>
+    add("notification", { recipient, kind, title, href, body, createdAt: daysAgo(days), readAt: read ? daysAgo(days) : null });
+  note("admin", "people", "Sadia Karim is waiting for approval", "/members?tab=people", 1, "newbie@umrt.test");
+  for (const r of ["admin", lead.id]) {
+    note(r, "task", "Ayesha Rahman submitted: Write the shot list for 'meet Aurion'", "/tasks", 0.1, "12 shots: rover hero, wheel close-ups, team walk-in, drone reveal.");
+    note(r, "gear", "Ayesha Rahman asked for 128 GB V30 SD card × 3", "/components#requests", 2, "Not enough cards for a full competition day.");
+  }
+  note(member.id, "task", "New task: Upload Botcast S01E02 to YouTube", "/tasks", 2, "From Rafi Ahmed");
+  note(member.id, "task", "Approved: Back up the comms test footage", "/tasks", 5, "Thanks!", true);
+  note(intern.id, "people", "You're in! Your role is Intern", "/profile", 19, "Set up your profile so the team knows what you do.", true);
 
   return s;
 }

@@ -6,6 +6,7 @@ import type { TaskStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { actorOf, requireAdmin, requireManager, requirePerm, requireViewer, type Viewer } from "@/lib/auth";
 import { sendMail } from "@/lib/mail";
+import { notify } from "@/lib/notify";
 import { env } from "@/lib/env";
 import { fmtDate, parseLocalDate } from "@/lib/dates";
 import { optStr, safeUrl, str } from "@/lib/validate";
@@ -73,7 +74,11 @@ export async function assignTask(fd: FormData) {
 
   const task = await db.task.create({ data: { title, details, dueDate, assigneeId: assignee?.id ?? null, assignedBy: actorOf(viewer).byName, status: "TODO" } });
   await log(task.id, viewer, open ? "posted as open task" : "assigned");
-  if (assignee) await emailAssignee(viewer, assignee, task);
+  const from = `From ${actorOf(viewer).byName}${dueDate ? ` · due ${fmtDate(dueDate)}` : ""}`;
+  if (assignee) {
+    await notify([assignee.id], { kind: "task", title: `New task: ${title}`, body: from, href: "/tasks" }, viewer);
+    await emailAssignee(viewer, assignee, task);
+  } else await notify("pickers", { kind: "task", title: `Open task: ${title}`, body: `${from} · anyone can pick it up`, href: "/tasks" }, viewer);
   done("/tasks", open ? "ok=open" : "ok=assigned");
 }
 
@@ -122,6 +127,12 @@ export async function editTask(fd: FormData) {
   await db.task.update({ where: { id }, data: { title, details, dueDate, assigneeId } });
   if (changes.length) await log(id, viewer, `edited the ${changes.join(", ")}`);
   if (moved) await log(id, viewer, newPerson ? `gave it to ${newPerson.name || newPerson.email}` : "made it an open task");
+  const by = actorOf(viewer).byName;
+  if (moved) {
+    await notify([task.assigneeId], { kind: "task", title: `No longer yours: ${title}`, body: `${by} moved this task`, href: "/tasks" }, viewer);
+    if (newPerson) await notify([newPerson.id], { kind: "task", title: `New task: ${title}`, body: `From ${by}${dueDate ? ` · due ${fmtDate(dueDate)}` : ""}`, href: "/tasks" }, viewer);
+    else await notify("pickers", { kind: "task", title: `Open task: ${title}`, body: `From ${by} · anyone can pick it up`, href: "/tasks" }, viewer);
+  } else await notify([task.assigneeId], { kind: "task", title: `Task updated: ${title}`, body: `${by} changed the ${changes.join(", ")}`, href: "/tasks" }, viewer);
   if (newPerson) await emailAssignee(viewer, newPerson, { title, dueDate, details });
   done("/tasks", "ok=edited");
 }
@@ -170,6 +181,7 @@ export async function submitTask(fd: FormData) {
   });
   if (!count) done("/tasks", "error=state");
   await log(id, viewer, task.status === "CHANGES_REQUESTED" ? "resubmitted" : "submitted", { note: report, link });
+  await notify("managers", { kind: "task", title: `${viewer.name} submitted: ${task.title}`, body: report ?? link, href: "/tasks" }, viewer);
   refresh();
 }
 
@@ -185,12 +197,14 @@ export async function reviewTask(fd: FormData) {
   if (decision === "approve") {
     await db.task.updateMany({ where: { id, status: "SUBMITTED_FOR_REVIEW" }, data: { status: "COMPLETED", reviewNote: note } });
     await log(id, viewer, "approved", { note });
+    await notify([task.assigneeId], { kind: "task", title: `Approved: ${task.title}`, body: note, href: "/tasks" }, viewer);
     return refresh();
   }
   if (decision === "changes") {
     if (!note) done("/tasks", "error=feedback");
     await db.task.updateMany({ where: { id, status: "SUBMITTED_FOR_REVIEW" }, data: { status: "CHANGES_REQUESTED", reviewNote: note } });
     await log(id, viewer, "changes requested", { note });
+    await notify([task.assigneeId], { kind: "task", title: `Changes asked on: ${task.title}`, body: note, href: "/tasks" }, viewer);
     if (task.assigneeId) {
       const person = await db.user.findUnique({ where: { id: task.assigneeId } });
       if (person) {

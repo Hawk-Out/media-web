@@ -267,6 +267,22 @@ model TaskEvent {
   @@index([taskId])
 }
 
+// In-app notifications (the bell). One row per reader. Made in lib/notify.ts, kept for 60 days.
+model Notification {
+  id        String    @id @default(cuid())
+  // A user id, or "admin" for the shared admin account (which has no User row).
+  recipient String
+  kind      String    // "task" | "event" | "gear" | "people" | "sar" | "rating"
+  title     String
+  body      String?
+  href      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([recipient, createdAt])
+  @@index([createdAt])
+}
+
 // Leaders of the other sub-teams, who only get the SAR section. The admin makes each username and
 // password. They are not team members, so they are kept apart from User on purpose.
 model SarGuest {

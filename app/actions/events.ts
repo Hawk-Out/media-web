@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { actorOf, requireAdmin, requireManager, requirePerm } from "@/lib/auth";
 import { pushEvent, removeEvent } from "@/lib/gcal";
 import { sendMail } from "@/lib/mail";
+import { notify } from "@/lib/notify";
 import { env } from "@/lib/env";
 import { EVENT_KINDS, eventKind, eventTypeLabel } from "@/lib/labels";
 import { fmtDateTime, parseLocalDateTime } from "@/lib/dates";
@@ -23,7 +24,7 @@ export async function saveEvent(fd: FormData) {
   const endsAt = parseLocalDateTime(str(fd, "endsAt"));
   const location = optStr(fd, "location", 200);
   const instructions = optStr(fd, "instructions", 5000);
-  const notify = fd.get("notify") === "on";
+  const tell = fd.get("notify") === "on";
 
   const errorBase = id ? `/events/${id}/edit` : "/events/new";
   if (!title || !type || !startsAt) redirect(`${errorBase}?error=missing`);
@@ -46,9 +47,15 @@ export async function saveEvent(fd: FormData) {
     event = await db.event.update({ where: { id: event.id }, data: { googleEventId: googleId } });
   }
 
-  if (notify) {
+  if (tell) {
     const members = await db.user.findMany({ where: { status: "APPROVED" }, select: { email: true } });
     const verb = id ? "Updated" : "New";
+    await notify("everyone", {
+      kind: "event",
+      title: `${verb} ${eventTypeLabel(event.type).toLowerCase()}: ${event.title}`,
+      body: [fmtDateTime(event.startsAt), event.location].filter(Boolean).join(" · "),
+      href: `/events/${event.id}`,
+    }, viewer);
     await sendMail({
       to: members.map((m) => m.email),
       bcc: true,
@@ -105,11 +112,13 @@ export async function saveAttendance(fd: FormData) {
 export async function saveRatings(fd: FormData) {
   const viewer = await requirePerm("rate");
   const eventId = str(fd, "eventId", 50);
-  const event = await db.event.findUnique({ where: { id: eventId }, include: { attendance: true } });
+  const event = await db.event.findUnique({ where: { id: eventId }, include: { attendance: true, ratings: true } });
   if (!event) redirect("/events");
   const came = new Set(event.attendance.filter((a) => a.status === "PRESENT" || a.status === "LATE").map((a) => a.userId));
   const me = viewer.kind === "user" ? viewer.user.id : null;
   const targets = await db.user.findMany({ where: { status: "APPROVED", tag: { in: ["MEMBER", "ASSOCIATE_MEMBER", "INTERN"] } }, select: { id: true } });
+  const before = new Map(event.ratings.map((r) => [r.userId, r]));
+  const rated: string[] = []; // new or changed: only these people hear about it
   const { byName } = actorOf(viewer);
   for (const { id: userId } of targets) {
     if (userId === me || !came.has(userId) || !fd.has(`score_${userId}`)) continue;
@@ -118,10 +127,13 @@ export async function saveRatings(fd: FormData) {
     const key = { eventId_userId: { eventId, userId } };
     if (Number.isInteger(scoreRaw) && scoreRaw >= 1 && scoreRaw <= 5) {
       await db.rating.upsert({ where: key, update: { score: scoreRaw, note, ratedBy: byName }, create: { eventId, userId, score: scoreRaw, note, ratedBy: byName } });
+      const old = before.get(userId);
+      if (!old || old.score !== scoreRaw || old.note !== note) rated.push(userId);
     } else {
       await db.rating.deleteMany({ where: { eventId, userId } });
     }
   }
+  await notify(rated, { kind: "rating", title: `You were rated for ${event.title}`, href: `/events/${eventId}` }, viewer);
   revalidatePath(`/events/${eventId}`);
   revalidatePath("/members");
 }

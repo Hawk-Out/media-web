@@ -3,10 +3,11 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { requireManager, requireSarViewer } from "@/lib/auth";
+import { requireManager, requireSarViewer, type Viewer } from "@/lib/auth";
+import { notify } from "@/lib/notify";
 import { parseLocalDateTime } from "@/lib/dates";
 import { oneOf, optStr, str } from "@/lib/validate";
-import { SAR_STATUSES, footageKind } from "@/lib/sar";
+import { SAR_STATUSES, footageKind, sarStatusLabel } from "@/lib/sar";
 
 /*
  * SAR shoot tracker. Everyone who's approved (team leads, members, interns and the admin) can add
@@ -60,11 +61,21 @@ async function logStep(shootId: string, kind: "added" | "status" | "note" | "edi
 /** Where to land after saving: done shoots have their report, the rest open in the list. */
 const landing = (id: string, status: string) => (status === "DONE" ? `/sar/${id}?saved=1` : `/sar?saved=1&open=${id}#sar-${id}`);
 
+/** Team leads and the admin hear about new shoots and status changes. */
+const tell = (viewer: Viewer, row: { id: string; topic: string; subTeam: string }, status: string, isNew: boolean, note: string | null = null) =>
+  notify("managers", {
+    kind: "sar",
+    title: isNew ? `New SAR shoot: ${row.topic}` : `SAR ${sarStatusLabel(status).toLowerCase()}: ${row.topic}`,
+    body: [`${row.subTeam}, by ${viewer.name}`, note].filter(Boolean).join(" · "),
+    href: status === "DONE" ? `/sar/${row.id}` : `/sar?open=${row.id}#sar-${row.id}`,
+  }, viewer);
+
 export async function addSarShoot(fd: FormData) {
   const viewer = await requireSarViewer();
   const data = read(fd, "/sar?add=1");
   const row = await db.sarShoot.create({ data: { ...data, createdByName: viewer.name } });
   await logStep(row.id, "added", viewer.name, row.status);
+  await tell(viewer, row, row.status, true);
   refresh();
   redirect(landing(row.id, row.status));
 }
@@ -78,6 +89,7 @@ export async function updateSarShoot(fd: FormData) {
   await db.sarShoot.update({ where: { id }, data: { ...data, updatedByName: viewer.name } });
   const statusChanged = data.status !== row.status;
   await logStep(id, statusChanged ? "status" : "edited", viewer.name, data.status, statusChanged ? row.status : null, statusChanged ? "Changed while editing the details." : null);
+  if (statusChanged) await tell(viewer, { id, topic: data.topic, subTeam: data.subTeam }, data.status, false);
   refresh();
   revalidatePath(`/sar/${id}`);
   redirect(landing(id, data.status));
@@ -96,6 +108,7 @@ export async function setSarStatus(fd: FormData) {
   if (!changed && !note) return; // nothing new to record
   if (changed) await db.sarShoot.update({ where: { id }, data: { status, updatedByName: viewer.name } });
   await logStep(id, changed ? "status" : "note", viewer.name, status, changed ? row.status : null, note);
+  if (changed) await tell(viewer, row, status, false, note);
   refresh();
   revalidatePath(`/sar/${id}`);
 }

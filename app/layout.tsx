@@ -7,6 +7,7 @@ import Nav from "@/components/Nav";
 import AppFrame from "@/components/AppFrame";
 import { db } from "@/lib/db";
 import type { Viewer } from "@/lib/auth";
+import { inbox } from "@/lib/notify";
 import { INTRO_BOOT } from "@/lib/intro";
 import { THEME_BOOT } from "@/lib/theme";
 
@@ -37,6 +38,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const viewer = await getViewer();
   // The dock is for approved people (and SAR guests, who only get the SAR link). Which pages show it is decided in AppFrame.
   const showNav = viewer && (viewer.kind !== "user" || viewer.user.status === "APPROVED");
+  const [badges, mail] = viewer && showNav ? await Promise.all([dockBadges(viewer), inbox(viewer)]) : [{}, { unread: 0, items: [] }];
   return (
     // The intro and theme scripts change <html> before React loads, hence suppressHydrationWarning.
     <html lang="en" className={`${inter.variable} ${grotesk.variable} ${bangla.variable}`} suppressHydrationWarning>
@@ -45,7 +47,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
       </head>
       <body className="min-h-screen font-sans text-slate-100 antialiased">
-        <AppFrame nav={showNav ? <Nav viewer={viewer} badges={await dockBadges(viewer)} /> : null}>{children}</AppFrame>
+        <AppFrame nav={showNav ? <Nav viewer={viewer} badges={badges} inbox={mail} /> : null}>{children}</AppFrame>
       </body>
     </html>
   );
